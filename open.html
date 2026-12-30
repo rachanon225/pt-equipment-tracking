@@ -31,16 +31,13 @@
 <div class="spinner"></div>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script>
-  // Redirects to the PT-Equipment Tracking web app, attaching the LINE
-  // User ID (if available) so doGet() can resolve "Recorded By" server-side.
-  // liff.init() has to run HERE, on a genuine top-level page, because it
-  // doesn't work reliably from inside the web app itself — that page's
-  // real content is nested inside Apps Script's own sandboxed iframe,
-  // which breaks LIFF's login/redirect handling (confirmed: it hangs
-  // there instead of resolving). Each Rich Menu button's LIFF app
-  // Endpoint URL points here with its own ?tab=, matching
-  // LIFF_IDS_BY_TAB_ in Code.gs — keep the two in sync if either changes.
-  const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbygkvq70NfIJKLYvFwWVdy8sqFSo8_a0rUAwD6Cd3J_ZJxU_u0axvxW_JF6yAE1GkCv/exec";
+  // Redirects to the app page (index.html in this repo), attaching the LINE
+  // User ID (if available) so it can fill in "Recorded By".
+  // Each Rich Menu button's LIFF app Endpoint URL points here with its own
+  // ?tab=, matching LIFF_IDS_BY_TAB_ in Code.gs — keep the two in sync if
+  // either changes. To go back to the Apps Script-served page, set
+  // WEBAPP_URL to its /exec link again.
+  const WEBAPP_URL = "https://rachanon225.github.io/pt-equipment-tracking/";
   const LIFF_IDS = {
     register: "2011424095-ll0k2cAI",
     calibrate: "2011424095-yFf4dJnp",
