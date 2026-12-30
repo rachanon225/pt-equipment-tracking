@@ -1,0 +1,2087 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- SweetAlert2 demo: only the Checkout form uses it (confirm-before-submit
+       + a nicer success/error popup) as a try-out. Every other form still
+       uses the plain #banner. -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --primary: #00674f;
+      --primary-dark: #004d3b;
+      --accent: #7cae4e;
+      --bg: #f3efe4;
+      --card-bg: #fffdf8;
+      --border: #ddd4bd;
+      --text: #3a3428;
+      --text-muted: #7a715f;
+      --badge-ok-bg: #d9ead3; --badge-ok-text: #274e13;
+      --badge-warn-bg: #fff2cc; --badge-warn-text: #7f6000;
+      --badge-bad-bg: #f4cccc; --badge-bad-text: #990000;
+    }
+    /* Dark mode, 3 states: (1) no explicit choice — follows the OS/phone
+       setting via the media query below; (2) data-theme="dark" — user
+       toggled dark on, wins even if the OS is light; (3) data-theme="light"
+       — user toggled light on, wins even if the OS is dark (the :not()
+       guard on the media query is what lets this override it). Every color
+       in this app (old hand-written CSS below AND the Register tab's
+       Tailwind classes) is built on these variables, so re-theming here
+       reaches all 5 tabs at once — no per-element dark: classes needed. */
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --primary: #4fbf9c;
+        --primary-dark: #3a9a7c;
+        --accent: #9ecb6f;
+        --bg: #15140f;
+        --card-bg: #221f19;
+        --border: #3a352a;
+        --text: #f1ede4;
+        --text-muted: #b1a893;
+        --badge-ok-bg: #1f4d3a; --badge-ok-text: #8fe0bb;
+        --badge-warn-bg: #4d3f14; --badge-warn-text: #f2cf6b;
+        --badge-bad-bg: #4d1f1f; --badge-bad-text: #f29b9b;
+      }
+    }
+    :root[data-theme="dark"] {
+      --primary: #4fbf9c;
+      --primary-dark: #3a9a7c;
+      --accent: #9ecb6f;
+      --bg: #15140f;
+      --card-bg: #221f19;
+      --border: #3a352a;
+      --text: #f1ede4;
+      --text-muted: #b1a893;
+      --badge-ok-bg: #1f4d3a; --badge-ok-text: #8fe0bb;
+      --badge-warn-bg: #4d3f14; --badge-warn-text: #f2cf6b;
+      --badge-bad-bg: #4d1f1f; --badge-bad-text: #f29b9b;
+    }
+    body {
+      font-family: "Sarabun", "Segoe UI", sans-serif;
+      background: var(--bg);
+      margin: 0;
+      padding: 0 0 40px;
+      color: var(--text);
+    }
+    header {
+      background: color-mix(in srgb, var(--primary) 72%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #fff;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 17px;
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+      z-index: 11;
+      border-bottom: 1px solid rgba(255,255,255,0.18);
+    }
+    .header-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .header-logo {
+      height: 44px;
+      width: auto;
+      display: block;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+    .header-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lang-switch {
+      display: flex;
+      background: rgba(255,255,255,0.15);
+      border-radius: 999px;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+    .lang-btn {
+      border: none;
+      background: none;
+      color: #fff;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      opacity: 0.7;
+    }
+    .lang-btn.active { background: #fff; color: var(--primary); opacity: 1; }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .theme-toggle-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border: none;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .theme-toggle-btn:hover { background: rgba(255,255,255,0.25); }
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 0 12px;
+      position: sticky;
+      top: 64px;
+      z-index: 10;
+      overflow-x: auto;
+    }
+    nav button {
+      position: relative;
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 13px 14px;
+      border: none;
+      background: none;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      border-bottom: 2px solid transparent;
+      color: var(--text-muted);
+      transition: color .15s, border-color .15s;
+    }
+    .nav-alert-dot {
+      display: none;
+      position: absolute;
+      top: 8px;
+      right: 4px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #c62828;
+    }
+    .nav-alert-dot.show { display: block; }
+    .row-alert-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #c62828;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .row-alert-dot-warn { background: #f0ad2e; }
+    nav button svg { flex-shrink: 0; opacity: .8; }
+    nav button:hover { color: var(--primary); }
+    nav button.active {
+      border-bottom: 2px solid var(--accent);
+      font-weight: 600;
+      color: var(--primary);
+    }
+    nav button.active svg { opacity: 1; }
+    .page { display: none; padding: 16px; max-width: 560px; margin: 0 auto; }
+    .page.active { display: block; }
+    .card {
+      background: var(--card-bg);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,103,79,0.12);
+    }
+    .card-body {
+      border: 1.5px solid var(--primary);
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .app-footer {
+      text-align: center;
+      padding: 20px 16px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .card h3 { margin: 0 0 12px; font-size: 15px; color: var(--primary); }
+    .subtab-bar { display: flex; gap: 6px; margin-bottom: 12px; }
+    .subtab-btn {
+      flex: 1;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .subtab-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: bold; }
+    .combo-input { margin-bottom: 0; }
+    .combo-options {
+      display: none;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      max-height: 220px;
+      overflow-y: auto;
+      margin: 4px 0 10px;
+    }
+    .combo-options.show { display: block; }
+    .combo-option { padding: 10px 12px; font-size: 14px; cursor: pointer; }
+    .combo-option:hover, .combo-option.highlight { background: var(--bg); }
+    .combo-empty { padding: 10px 12px; font-size: 13px; color: var(--text-muted); }
+    /* Visually hidden (not display:none) — a display:none form control is
+       excluded from HTML5 constraint validation per spec, which would break
+       the native "please select an item" prompt on a required combo select. */
+    .combo-real-select {
+      position: absolute;
+      width: 1px; height: 1px;
+      padding: 0; margin: -1px;
+      overflow: hidden;
+      clip: rect(0,0,0,0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .subpage { display: none; }
+    .subpage.active { display: block; }
+    label { display: block; font-size: 13px; margin: 10px 0 6px; color: var(--text-muted); }
+    input, select, textarea {
+      width: 100%;
+      padding: 13px 14px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--bg);
+      transition: border-color .15s, background .15s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: var(--card-bg);
+    }
+    input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 0.75; }
+    .pump-hint {
+      display: block;
+      font-size: 12px;
+      color: var(--primary);
+      margin-top: 4px;
+      min-height: 16px;
+    }
+    .submit {
+      margin-top: 14px;
+      width: 100%;
+      box-sizing: border-box;
+      display: block;
+      padding: 12px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 15px;
+      font-family: inherit;
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .submit:hover { background: var(--primary-dark); }
+    .submit:disabled { opacity: 0.6; }
+    #banner {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      padding: 12px;
+      text-align: center;
+      font-size: 14px;
+      color: #fff;
+      z-index: 100;
+      display: none;
+    }
+    #banner.ok { background: #2e7d32; }
+    #banner.err { background: #c62828; }
+    .empty-hint { text-align: center; color: var(--text-muted); font-size: 13px; margin-top: 24px; }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .summary-row:last-child { border-bottom: none; }
+    .summary-row .s-label { color: var(--text-muted); }
+    .summary-row .s-value { font-weight: 600; text-align: right; }
+    .spare-section-title { font-weight: 600; color: var(--primary); font-size: 13px; margin: 12px 0 6px; }
+    .spare-section-title:first-child { margin-top: 0; }
+    .history-item { padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .history-item:last-child { border-bottom: none; }
+    .history-item .h-top { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; margin-bottom: 4px; }
+    .history-item .h-detail { color: var(--text-muted); }
+    .history-item .h-by { color: var(--text-muted); font-size: 12px; margin-top: 2px; }
+    .history-item .h-bill-attach { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: nowrap; }
+    .history-item .bill-file-input { flex: 1 1 auto; min-width: 0; font-size: 12px; }
+    .history-item .bill-attach-btn { flex-shrink: 0; padding: 6px 10px; font-size: 12px; background: var(--primary); color: #fff; border: none; border-radius: 6px; cursor: pointer; white-space: nowrap; font-family: inherit; text-decoration: none; display: inline-block; }
+    .history-item .bill-attach-btn:hover { background: var(--primary-dark); }
+    .history-item .bill-attach-btn:disabled { opacity: 0.6; }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .badge-ok { background: var(--badge-ok-bg); color: var(--badge-ok-text); }
+    .badge-warn { background: var(--badge-warn-bg); color: var(--badge-warn-text); }
+    .badge-bad { background: var(--badge-bad-bg); color: var(--badge-bad-text); }
+  </style>
+</head>
+<body>
+  <div id="banner"></div>
+  <header>
+    <div class="header-brand">
+      <img class="header-logo" src="data:image/png;base64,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" alt="POSTECK">
+      <span class="header-title">PT-Equipment Tracking</span>
+    </div>
+    <div class="header-actions">
+      <button id="theme-toggle" class="theme-toggle-btn" type="button" aria-label="Toggle dark mode"></button>
+      <div class="lang-switch">
+        <button class="lang-btn" data-lang="th">TH</button>
+        <button class="lang-btn" data-lang="en">EN</button>
+      </div>
+    </div>
+  </header>
+  <nav>
+    <button class="tab-btn active" data-page="register">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
+      <span data-i18n="tabRegister"></span>
+    </button>
+    <button class="tab-btn" data-page="calibrate">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z"/><path d="M12 12 15 9M12 6v1M18 12h-1M6 12H5"/></svg>
+      <span data-i18n="tabCalibrate"></span>
+    </button>
+    <button class="tab-btn" data-page="repair">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 4.6L3 17.3V21h3.7l6.4-6.3a4 4 0 0 0 4.6-5.4l-2.5 2.5-2-2Z"/></svg>
+      <span data-i18n="tabRepair"></span>
+    </button>
+    <button class="tab-btn" data-page="checkout">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3 21 7 17 11"/><path d="M3 7h18"/><path d="M7 21 3 17 7 13"/><path d="M21 17H3"/></svg>
+      <span data-i18n="tabCheckout"></span>
+    </button>
+    <button class="tab-btn" data-page="info">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+      <span data-i18n="tabInfo"></span>
+      <span class="nav-alert-dot" id="nav-alert-dot" aria-hidden="true"></span>
+    </button>
+  </nav>
+
+  <!-- ===== Register ===== -->
+  <div class="page active" id="page-register">
+    <div class="card">
+      <h3 data-i18n="cardRegister"></h3>
+      <div class="card-body">
+        <div class="subtab-bar">
+          <button type="button" class="subtab-btn active" data-subpage="subpage-add-jack" data-i18n="cardAddJack"></button>
+          <button type="button" class="subtab-btn" data-subpage="subpage-add-pump" data-i18n="cardAddPump"></button>
+          <button type="button" class="subtab-btn" data-subpage="subpage-add-tech" data-i18n="cardAddTech"></button>
+        </div>
+        <div class="subpage active" id="subpage-add-jack">
+          <form id="form-jack">
+            <label data-i18n="labelJackId"></label>
+            <input type="text" name="jackId" required data-i18n-placeholder="placeholderJackId">
+            <label data-i18n="labelPurchaseDate"></label>
+            <input type="date" name="purchaseDate">
+            <button class="submit" type="submit" data-i18n="btnSaveJack"></button>
+          </form>
+        </div>
+        <div class="subpage" id="subpage-add-pump">
+          <form id="form-pump">
+            <label data-i18n="labelPumpId"></label>
+            <input type="text" name="pumpId" required data-i18n-placeholder="placeholderPumpId">
+            <label data-i18n="labelPurchaseDate"></label>
+            <input type="date" name="purchaseDate">
+            <button class="submit" type="submit" data-i18n="btnSavePump"></button>
+          </form>
+        </div>
+        <div class="subpage" id="subpage-add-tech">
+          <form id="form-technician">
+            <label data-i18n="labelTechName"></label>
+            <input type="text" name="name" required data-i18n-placeholder="placeholderTechName">
+            <button class="submit" type="submit" data-i18n="btnSaveTech"></button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="cardPairing"></h3>
+      <div class="card-body">
+        <form id="form-pairing">
+          <label data-i18n="labelJackIdSelect"></label>
+          <select name="jackId" class="sel-jack" required></select>
+          <span class="pump-hint"></span>
+          <label data-i18n="labelPumpIdSelect"></label>
+          <select name="pumpId" class="sel-pump" required></select>
+          <span class="pump-hint"></span>
+          <label data-i18n="labelPairedDate"></label>
+          <input type="date" name="pairedDate" required>
+          <button class="submit" type="submit" data-i18n="btnSavePairing"></button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Calibrate ===== -->
+  <div class="page" id="page-calibrate">
+    <div class="card">
+      <h3 data-i18n="cardCalibInfo"></h3>
+      <div class="card-body">
+        <label data-i18n="labelJackPumpSelect"></label>
+        <select id="calib-jack-select" class="sel-jack jack-pump-select"></select>
+        <div id="calib-info-grid"></div>
+        <a id="calib-cert-btn" class="submit" href="#" target="_blank" rel="noopener" style="display:none;"></a>
+        <form id="form-attach-cert" style="display:none;">
+          <label data-i18n="labelAttachCert"></label>
+          <input type="file" name="certFile" accept=".pdf,.jpg,.jpeg,.png,.heic" required>
+          <button class="submit" type="submit" data-i18n="btnAttachCert"></button>
+        </form>
+        <p id="calib-info-empty" class="empty-hint" data-i18n="noJackSelected"></p>
+      </div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="cardCalibration"></h3>
+      <div class="card-body">
+        <form id="form-calibration">
+          <label data-i18n="labelPumpIdSelect"></label>
+          <select name="pumpId" class="sel-pump sel-pump-paired" required></select>
+          <span class="pump-hint"></span>
+          <label data-i18n="labelCalibDate"></label>
+          <input type="date" name="date" required>
+          <label data-i18n="labelResult"></label>
+          <select name="result" required>
+            <option value="Pass" data-i18n="optionPass"></option>
+            <option value="Fail" data-i18n="optionFail"></option>
+          </select>
+          <label data-i18n="labelInterval"></label>
+          <input type="number" name="intervalMonths" value="6" min="1" required>
+          <label data-i18n="labelAgency"></label>
+          <input type="text" name="agency" data-i18n-placeholder="placeholderAgency">
+          <label data-i18n="labelCertFile"></label>
+          <input type="file" name="certFile" accept=".pdf,.jpg,.jpeg,.png,.heic">
+          <button class="submit" type="submit" data-i18n="btnSaveCalibration"></button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Repair ===== -->
+  <div class="page" id="page-repair">
+    <div class="card">
+      <h3 data-i18n="cardJackRepair"></h3>
+      <div class="card-body">
+        <form id="form-maintenance">
+          <label data-i18n="labelJackSelectMaint"></label>
+          <select name="jackId" class="sel-jack" required></select>
+          <span class="pump-hint"></span>
+          <label data-i18n="labelRepairDate"></label>
+          <input type="date" name="date" required>
+          <label data-i18n="labelDetail"></label>
+          <textarea name="detail" rows="2" data-i18n-placeholder="placeholderDetail"></textarea>
+          <label data-i18n="labelRepairShop"></label>
+          <input type="text" name="repairShop" data-i18n-placeholder="placeholderRepairShop">
+          <label data-i18n="labelBillFile"></label>
+          <input type="file" name="billFiles" accept=".pdf,.jpg,.jpeg,.png,.heic" multiple>
+          <button class="submit" type="submit" data-i18n="btnSaveJackRepair"></button>
+        </form>
+      </div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="cardPumpService"></h3>
+      <div class="card-body">
+        <div class="subtab-bar">
+          <button type="button" class="subtab-btn active" data-subpage="subpage-pump-scheduled" data-i18n="tabPumpScheduled"></button>
+          <button type="button" class="subtab-btn" data-subpage="subpage-pump-repair" data-i18n="tabPumpRepair"></button>
+        </div>
+        <div class="subpage active" id="subpage-pump-scheduled">
+          <form id="form-pump-maintenance">
+            <label data-i18n="labelPumpIdSelect"></label>
+            <select name="pumpId" class="sel-pump" required></select>
+            <span class="pump-hint"></span>
+            <label data-i18n="labelMaintDate"></label>
+            <input type="date" name="date" required>
+            <label data-i18n="labelDetail"></label>
+            <textarea name="detail" rows="2" data-i18n-placeholder="placeholderDetail"></textarea>
+            <label data-i18n="labelRepairShop"></label>
+            <input type="text" name="repairShop" data-i18n-placeholder="placeholderRepairShop">
+            <label data-i18n="labelInterval"></label>
+            <input type="number" name="intervalMonths" value="6" min="1" required>
+            <label data-i18n="labelBillFile"></label>
+            <input type="file" name="billFiles" accept=".pdf,.jpg,.jpeg,.png,.heic" multiple>
+            <button class="submit" type="submit" data-i18n="btnSavePumpMaintenance"></button>
+          </form>
+        </div>
+        <div class="subpage" id="subpage-pump-repair">
+          <form id="form-pump-repair">
+            <label data-i18n="labelPumpIdSelect"></label>
+            <select name="pumpId" class="sel-pump" required></select>
+            <span class="pump-hint"></span>
+            <label data-i18n="labelRepairDate"></label>
+            <input type="date" name="date" required>
+            <label data-i18n="labelDetail"></label>
+            <textarea name="detail" rows="2" data-i18n-placeholder="placeholderDetail"></textarea>
+            <label data-i18n="labelRepairShop"></label>
+            <input type="text" name="repairShop" data-i18n-placeholder="placeholderRepairShop">
+            <label data-i18n="labelBillFile"></label>
+            <input type="file" name="billFiles" accept=".pdf,.jpg,.jpeg,.png,.heic" multiple>
+            <button class="submit" type="submit" data-i18n="btnSavePumpRepair"></button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="cardRepairHistory"></h3>
+      <div class="card-body">
+        <div class="subtab-bar">
+          <button type="button" class="subtab-btn active" data-subpage="subpage-hist-jack-repair" data-i18n="tabHistJackRepair"></button>
+          <button type="button" class="subtab-btn" data-subpage="subpage-hist-pump-repair" data-i18n="tabHistPumpRepair"></button>
+          <button type="button" class="subtab-btn" data-subpage="subpage-hist-pump-maint" data-i18n="tabHistPumpMaint"></button>
+        </div>
+        <div class="subpage active" id="subpage-hist-jack-repair">
+          <label data-i18n="labelJackSelectMaint"></label>
+          <select class="sel-jack hist-select" data-hist-type="jackRepair" data-hist-target="hist-list-jack-repair"></select>
+          <div id="hist-list-jack-repair"></div>
+        </div>
+        <div class="subpage" id="subpage-hist-pump-repair">
+          <label data-i18n="labelPumpIdSelect"></label>
+          <select class="sel-pump hist-select" data-hist-type="pumpRepair" data-hist-target="hist-list-pump-repair"></select>
+          <div id="hist-list-pump-repair"></div>
+        </div>
+        <div class="subpage" id="subpage-hist-pump-maint">
+          <label data-i18n="labelPumpIdSelect"></label>
+          <select class="sel-pump hist-select" data-hist-type="pumpMaintenance" data-hist-target="hist-list-pump-maint"></select>
+          <div id="hist-list-pump-maint"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Checkout / Return ===== -->
+  <div class="page" id="page-checkout">
+    <div class="card">
+      <h3 data-i18n="cardCheckoutReturn"></h3>
+      <div class="card-body">
+        <div class="subtab-bar">
+          <button type="button" class="subtab-btn active" data-subpage="subpage-checkout" data-i18n="cardCheckout"></button>
+          <button type="button" class="subtab-btn" data-subpage="subpage-return" data-i18n="cardReturn"></button>
+        </div>
+        <div class="subpage active" id="subpage-checkout">
+          <form id="form-checkout">
+            <label data-i18n="labelJackPumpSelect"></label>
+            <select name="jackId" class="sel-jack jack-pump-select" required></select>
+            <span class="pump-hint"></span>
+            <label data-i18n="labelCheckedOutBy"></label>
+            <select name="checkedOutBy" class="sel-tech" required></select>
+            <label data-i18n="labelCheckoutDate"></label>
+            <input type="date" name="checkoutDate" required>
+            <label data-i18n="labelSite"></label>
+            <input type="text" name="site" list="site-history" data-i18n-placeholder="placeholderSite">
+            <datalist id="site-history"></datalist>
+            <label data-i18n="labelLoanForm"></label>
+            <input type="file" name="loanFormFile" accept=".pdf,.jpg,.jpeg,.png,.heic">
+            <button class="submit" type="submit" data-i18n="btnSaveCheckout"></button>
+          </form>
+        </div>
+        <div class="subpage" id="subpage-return">
+          <form id="form-return">
+            <label data-i18n="labelJackPumpSelect"></label>
+            <select name="jackId" class="sel-checked-out jack-pump-select" required></select>
+            <span class="pump-hint"></span>
+            <label data-i18n="labelReturnDate"></label>
+            <input type="date" name="returnDate" required>
+            <button class="submit" type="submit" data-i18n="btnSaveReturn"></button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Jack Info ===== -->
+  <div class="page" id="page-info">
+    <div class="card">
+      <h3 data-i18n="cardEquipmentOverview"></h3>
+      <div class="card-body">
+        <div class="subtab-bar">
+          <button type="button" class="subtab-btn active" data-subpage="subpage-status-available" data-i18n="tabStatusAvailable"></button>
+          <button type="button" class="subtab-btn" data-subpage="subpage-status-checkedout" data-i18n="tabStatusCheckedOut"></button>
+          <button type="button" class="subtab-btn" data-subpage="subpage-status-spare" data-i18n="tabStatusSpare"></button>
+        </div>
+        <div class="subpage active" id="subpage-status-available"></div>
+        <div class="subpage" id="subpage-status-checkedout"></div>
+        <div class="subpage" id="subpage-status-spare"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="cardJackInfo"></h3>
+      <div class="card-body">
+        <label data-i18n="labelInfoJackSelect"></label>
+        <select id="info-jack-select" class="sel-jack jack-pump-select"></select>
+      </div>
+    </div>
+    <div class="card" id="jack-summary-card" style="display:none;">
+      <h3 id="jack-summary-title" data-i18n="cardJackDetail"></h3>
+      <div class="card-body">
+        <div id="jack-summary-grid"></div>
+        <a id="loan-form-btn" class="submit" href="#" target="_blank" rel="noopener" style="display:none;"></a>
+        <form id="form-attach-loanform" style="display:none;">
+          <label data-i18n="labelAttachLoanForm"></label>
+          <input type="file" name="loanFormFile" accept=".pdf,.jpg,.jpeg,.png,.heic" required>
+          <button class="submit" type="submit" data-i18n="btnAttachLoanForm"></button>
+        </form>
+      </div>
+    </div>
+    <p id="jack-summary-empty" class="empty-hint" data-i18n="noJackSelected"></p>
+  </div>
+
+  <footer class="app-footer">Developed by Rachanon Nakmai</footer>
+
+  <script>
+    // ===== Server calls outside Apps Script =====
+    // This same file is served two ways: by Apps Script itself (doGet) and as
+    // a plain static page on GitHub Pages. The static copy has no
+    // google.script.run, so it gets a stand-in with the same shape that sends
+    // each call to doPost in Code.gs. No cookies are sent, so the Google
+    // account signed in on the device makes no difference there.
+    // After changing this file, upload it to GitHub as index.html too.
+    const API_URL = "https://script.google.com/macros/s/AKfycbygkvq70NfIJKLYvFwWVdy8sqFSo8_a0rUAwD6Cd3J_ZJxU_u0axvxW_JF6yAE1GkCv/exec";
+
+    async function callServer(fn, args) {
+      // Apps Script answers with an occasional stray 404, so reads are retried.
+      // Saves are never retried: the first attempt may already have been
+      // written to the sheet, and sending it again would duplicate the row.
+      const attempts = fn.indexOf("get") === 0 ? 3 : 1;
+      for (let i = 1; ; i++) {
+        let data;
+        try {
+          const res = await fetch(API_URL, {
+            method: "POST",
+            credentials: "omit",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ fn: fn, args: args }),
+          });
+          data = await res.json();
+        } catch (err) {
+          if (i < attempts) continue;
+          throw new Error(fn.indexOf("get") === 0
+            ? "เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง (Connection failed)"
+            : "เชื่อมต่อไม่สำเร็จ — ตรวจสอบประวัติก่อนกดบันทึกซ้ำ (Connection failed: check history before saving again)");
+        }
+        if (!data.ok) throw new Error(data.error);
+        return data.result;
+      }
+    }
+
+    function makeRunner(onSuccess, onFailure) {
+      return new Proxy({}, {
+        get: (target, prop) => {
+          if (prop === "withSuccessHandler") return (f) => makeRunner(f, onFailure);
+          if (prop === "withFailureHandler") return (f) => makeRunner(onSuccess, f);
+          return (...args) => { callServer(prop, args).then(onSuccess, onFailure); };
+        },
+      });
+    }
+
+    if (!(window.google && google.script && google.script.run)) {
+      window.google = { script: { run: makeRunner() } };
+    }
+
+    // ===== Translations =====
+    const I18N = {
+      th: {
+        tabRegister: "1. ลงทะเบียนเครื่องดึง",
+        tabCalibrate: "2. บันทึก Calibrate",
+        tabRepair: "3. ซ่อมบำรุงเครื่องดึง",
+        tabCheckout: "4. เบิก-คืนเครื่องดึง",
+        tabInfo: "5. ข้อมูลเครื่องดึง",
+        cardEquipmentOverview: "ภาพรวมสถานะเครื่องดึงทั้งหมด",
+        tabStatusAvailable: "เครื่องดึงว่าง", tabStatusCheckedOut: "เครื่องดึงที่เบิกใช้", tabStatusSpare: "อะไหล่, สำรอง", noEquipmentInList: "ไม่มีรายการ",
+        sectionSpareJacks: "แจ็ก", sectionSparePumps: "ปั๊ม",
+        jackSentForRepair: "แจ็คส่งซ่อม {shop}", pumpSentForRepair: "ปั๊มส่งซ่อม {shop}",
+        pumpSentForMaintenance: "ปั๊มส่ง Maintain ตามระยะ {shop}",
+        btnRepairDone: "ซ่อมเสร็จแล้ว", btnMaintenanceReturned: "รับเครื่องกลับแล้ว",
+        confirmRepairDoneText: "ยืนยันว่า {id} ซ่อมเสร็จแล้ว รับเครื่องคืนหรือยัง?",
+        confirmMaintenanceReturnedText: "ยืนยันว่ารับเครื่อง {id} กลับจาก Maintain แล้ว?",
+        cardJackInfo: "รายละเอียดเครื่องดึง", labelInfoJackSelect: "เลือกเครื่องดึง",
+        noJackSelected: "เลือกเครื่องดึงด้านบนเพื่อดูข้อมูลสรุป", cardJackDetail: "ข้อมูลเครื่องดึง",
+        btnDownloadCert: "ดาวน์โหลดเอกสาร Calibration ล่าสุด",
+        labelAttachCert: "แนบเอกสาร Calibrate ของครั้งล่าสุด (PDF/รูปภาพ — ถ้ามีเอกสารอยู่แล้วจะถูกแทนที่)",
+        btnAttachCert: "บันทึกเอกสาร",
+        btnDownloadLoanForm: "ดาวน์โหลดแบบฟอร์มยืมเครื่องล่าสุด",
+        labelAttachLoanForm: "ยังไม่มีแบบฟอร์มยืมเครื่อง — แนบไฟล์ทีหลังได้ (PDF/รูปภาพ)",
+        btnAttachLoanForm: "แนบใบเบิก",
+        sumPairedPump: "ชุดเครื่องดึง", sumPurchaseDate: "วันที่ซื้อ", sumAge: "อายุเครื่อง",
+        sumLastCalib: "วันที่ Calibrate ปั๊มล่าสุด", sumCalibDue: "วันครบกำหนด Calibrate ปั๊ม",
+        sumCalibStatus: "สถานะ Calibrate ปั๊ม", sumLastMaint: "วันที่ Maintain ปั๊มล่าสุด",
+        sumMaintDue: "วันครบกำหนด Maintain ปั๊มถัดไป", sumMaintStatus: "สถานะ Maintain ปั๊ม",
+        sumPumpRepairStatus: "สถานะซ่อมปั๊ม", sumJackRepairStatus: "สถานะซ่อมแจ็ก",
+        statusRepairSent: "ส่งซ่อมล่าสุด {date} ร้าน {shop}",
+        sumTeam: "ทีมผู้รับผิดชอบ", sumLocation: "สถานที่เครื่องมือ",
+        sumCheckoutStatus: "สถานะการเบิก", sumCheckedOutBy: "ผู้เบิก",
+        sumCheckoutDate: "วันที่เบิก", sumEquipStatus: "สถานะเครื่อง", sumNotes: "หมายเหตุ",
+        statusOK: "ปกติ", statusDueSoon: "ใกล้ครบกำหนด", statusOverdue: "เกินกำหนด",
+        statusAvailable: "ว่าง", statusCheckedOut: "เบิกอยู่",
+        placeholderJackId: "กรอกรหัสแจ็ก", placeholderPumpId: "กรอกรหัสปั๊ม",
+        placeholderTechName: "กรอกชื่อช่าง",
+        placeholderAgency: "กรอกหน่วยงานที่ Calibrate", placeholderRepairShop: "กรอกชื่อร้าน/หน่วยงานที่ส่งซ่อม",
+        placeholderDetail: "กรอกรายละเอียดงาน", placeholderSite: "กรอกไซต์งาน/โครงการ",
+        cardRegister: "ลงทะเบียน",
+        cardAddJack: "เพิ่มแจ็ก", labelJackId: "รหัสแจ็ก (Jack ID)",
+        labelPurchaseDate: "วันที่ซื้อ", btnSaveJack: "บันทึกแจ็ก",
+        cardAddPump: "เพิ่มปั๊ม", labelPumpId: "รหัสปั๊ม (Pump ID)", btnSavePump: "บันทึกปั๊ม",
+        cardAddTech: "เพิ่มช่าง", labelTechName: "ชื่อช่าง", btnSaveTech: "บันทึกช่าง",
+        cardPairing: "จับคู่เครื่องดึง", labelJackIdSelect: "เลือกแจ็ก (Jack ID)",
+        labelJackPumpSelect: "เลือกเครื่องดึง",
+        labelJackSelectMaint: "เลือกแจ็ค (Jack ID)",
+        labelPumpIdSelect: "เลือกปั๊ม (Pump ID)", labelPairedDate: "วันที่จับคู่",
+        labelRecordedBy: "บันทึกโดย", btnSavePairing: "บันทึกการจับคู่",
+        cardCalibration: "บันทึกการ Calibrate ปั๊ม", labelCalibDate: "วันที่ Calibrate",
+        labelResult: "ผลตรวจ", optionPass: "ผ่าน", optionFail: "ไม่ผ่าน",
+        labelInterval: "รอบถัดไป (เดือน)", labelAgency: "หน่วยงานที่ Calibrate",
+        labelCertFile: "แนบไฟล์ Certificate (PDF/รูปภาพ, ถ้ามี)", btnSaveCalibration: "บันทึก Calibration ปั๊ม",
+        labelBillFile: "แนบไฟล์บิลค่าใช้จ่าย (เลือกได้หลายไฟล์, PDF/รูปภาพ, ถ้ามี)", linkViewBill: "ดูบิลค่าใช้จ่าย",
+        btnAttachBill: "บันทึกบิล", attachingBill: "กำลังอัปโหลด...",
+        cardCalibInfo: "ข้อมูลการ Calibrate เครื่องดึง",
+        sumCalibCountdown: "นับถอยหลังจนถึง Calibrate รอบถัดไป",
+        calibCountdownFormat: "{months} เดือน {days} วัน", calibOverdueFormat: "เลยกำหนดมาแล้ว {months} เดือน {days} วัน",
+        sumCalibAgency: "หน่วยงานที่ Calibrate ล่าสุด", sumCalibResult: "ผลตรวจล่าสุด",
+        cardJackRepair: "บันทึกการซ่อมแจ็ค", labelRepairDate: "วันที่ซ่อม", labelMaintDate: "วันที่ Maintain",
+        labelDetail: "รายละเอียดงาน", labelRepairShop: "ชื่อร้าน/หน่วยงานที่ส่งซ่อม",
+        btnSaveJackRepair: "บันทึกการซ่อม",
+        cardPumpService: "ซ่อมบำรุงปั๊ม", tabPumpScheduled: "Maintain ตามระยะ", tabPumpRepair: "ส่งซ่อม",
+        btnSavePumpMaintenance: "บันทึก Maintenance ปั๊ม", btnSavePumpRepair: "บันทึกการซ่อมปั๊ม",
+        cardRepairHistory: "ประวัติการซ่อมเครื่องดึง",
+        tabHistJackRepair: "ประวัติการส่งซ่อมแจ็ก", tabHistPumpRepair: "ประวัติการส่งซ่อมปั๊ม",
+        tabHistPumpMaint: "ประวัติการ Maintain ปั๊ม", noHistoryFound: "ไม่พบประวัติ", histLoading: "กำลังโหลด...",
+        cardCheckoutReturn: "เบิก-คืนเครื่องดึง",
+        cardCheckout: "เบิกเครื่องดึง", labelCheckedOutBy: "ผู้เบิก / ทีมผู้รับผิดชอบ",
+        labelCheckoutDate: "วันที่เบิก", labelSite: "ไซต์งาน/โครงการ", btnSaveCheckout: "บันทึกการเบิก",
+        labelLoanForm: "แนบไฟล์แบบฟอร์มยืมเครื่อง (PDF/รูปภาพ, ถ้ามี)",
+        confirmCheckoutTitle: "ยืนยันการเบิกเครื่องดึง", confirmCheckoutText: "เบิกเครื่องดึง {equipment} ให้ {tech} ที่ไซต์ {site} ใช่ไหม",
+        btnConfirmCheckout: "ยืนยันเบิก", btnCancel: "ยกเลิก", checkoutSuccessTitle: "บันทึกการเบิกแล้ว", errorTitle: "เกิดข้อผิดพลาด",
+        confirmSaveTitle: "ยืนยันการบันทึก", btnConfirmSave: "ยืนยัน",
+        confirmPairingText: "จับคู่แจ็ก {jackId} กับปั๊ม {pumpId} ใช่ไหม",
+        confirmCalibrationText: "บันทึกผล Calibrate ปั๊ม {pumpId} ใช่ไหม",
+        confirmJackRepairText: "บันทึกการซ่อมเครื่องดึง {jackId} ใช่ไหม",
+        confirmPumpMaintText: "บันทึกการ Maintain ปั๊ม {pumpId} ใช่ไหม",
+        confirmPumpRepairText: "บันทึกการซ่อมปั๊ม {pumpId} ใช่ไหม",
+        confirmReturnText: "คืนเครื่องดึง {equipment} ใช่ไหม",
+        cardReturn: "คืนเครื่องดึง", labelReturnDate: "วันที่คืน", btnSaveReturn: "บันทึกการคืน",
+        selectJackId: "เลือกรหัสแจ็ก", selectJackPumpId: "เลือกเครื่องดึง", selectPumpId: "เลือกรหัสปั๊ม", selectTech: "เลือกช่าง",
+        pairedPumpHint: "ปั๊มที่จับคู่อยู่: {pump}", noPumpHint: "ยังไม่มีปั๊มจับคู่",
+        pairedJackHint: "แจ็คที่จับคู่อยู่: {jack}", noJackHint: "ยังไม่มีแจ็คจับคู่",
+        fileTooLarge: "ไฟล์ใหญ่เกินไป (จำกัด 10MB)", searchDropdown: "พิมพ์เพื่อค้นหา...",
+        calibOverdueDot: "เกินกำหนด Calibrate", calibDueSoonDot: "ใกล้ครบกำหนด Calibrate (ภายใน 1 เดือน)",
+      },
+      en: {
+        tabRegister: "1. Register", tabCalibrate: "2. Calibrate",
+        tabRepair: "3. Maintenance / Repair",
+        tabCheckout: "4. Checkout / Return",
+        tabInfo: "5. Equipment Data",
+        cardEquipmentOverview: "Equipment Status Overview",
+        tabStatusAvailable: "Available Equipment", tabStatusCheckedOut: "Checked Out Equipment", tabStatusSpare: "Spare Parts", noEquipmentInList: "No equipment",
+        sectionSpareJacks: "Jacks", sectionSparePumps: "Pumps",
+        jackSentForRepair: "Jack sent for repair: {shop}", pumpSentForRepair: "Pump sent for repair: {shop}",
+        pumpSentForMaintenance: "Pump sent for scheduled maintenance: {shop}",
+        btnRepairDone: "Repair Done", btnMaintenanceReturned: "Equipment Returned",
+        confirmRepairDoneText: "Confirm {id}'s repair is done and it's been received back?",
+        confirmMaintenanceReturnedText: "Confirm {id} has been received back from maintenance?",
+        cardJackInfo: "Select Equipment", labelInfoJackSelect: "Jack ID, Pump ID",
+        noJackSelected: "Select a jack above to see its summary", cardJackDetail: "Equipment Details",
+        btnDownloadCert: "Download Latest Calibration Document",
+        labelAttachCert: "Attach the latest Calibration document (PDF/Image — replaces the existing one if any)",
+        btnAttachCert: "Save Document",
+        btnDownloadLoanForm: "Download Latest Loan Form",
+        labelAttachLoanForm: "No loan form on file yet — you can attach it later (PDF/Image)",
+        btnAttachLoanForm: "Attach Loan Form",
+        sumPairedPump: "Equipment Set", sumPurchaseDate: "Purchase Date", sumAge: "Equipment Age",
+        sumLastCalib: "Pump Last Calibration Date", sumCalibDue: "Pump Calibration Due Date",
+        sumCalibStatus: "Pump Calibration Status", sumLastMaint: "Pump Last Maintenance Date",
+        sumMaintDue: "Pump Next Maintenance Due", sumMaintStatus: "Pump Maintenance Status",
+        sumPumpRepairStatus: "Pump Repair Status", sumJackRepairStatus: "Jack Repair Status",
+        statusRepairSent: "Last sent for repair {date}, shop {shop}",
+        sumTeam: "Responsible Team", sumLocation: "Equipment Location",
+        sumCheckoutStatus: "Checkout Status", sumCheckedOutBy: "Checked Out By",
+        sumCheckoutDate: "Checkout Date", sumEquipStatus: "Equipment Status", sumNotes: "Notes",
+        statusOK: "OK", statusDueSoon: "Due Soon", statusOverdue: "Overdue",
+        statusAvailable: "Available", statusCheckedOut: "Checked Out",
+        placeholderJackId: "Enter jack ID", placeholderPumpId: "Enter pump ID",
+        placeholderTechName: "Enter technician name",
+        placeholderAgency: "Enter calibration agency", placeholderRepairShop: "Enter repair shop name",
+        placeholderDetail: "Enter details", placeholderSite: "Enter site / project",
+        cardRegister: "Register",
+        cardAddJack: "Add Jack", labelJackId: "Jack ID",
+        labelPurchaseDate: "Purchase Date", btnSaveJack: "Save Jack",
+        cardAddPump: "Add Pump", labelPumpId: "Pump ID", btnSavePump: "Save Pump",
+        cardAddTech: "Add Technician", labelTechName: "Technician Name", btnSaveTech: "Save Technician",
+        cardPairing: "Pair Pump & Jack", labelJackIdSelect: "Jack ID",
+        labelJackPumpSelect: "Jack ID, Pump ID",
+        labelJackSelectMaint: "Jack ID",
+        labelPumpIdSelect: "Pump ID", labelPairedDate: "Paired Date",
+        labelRecordedBy: "Recorded By", btnSavePairing: "Save Pairing",
+        cardCalibration: "Record Pump Calibration", labelCalibDate: "Calibration Date",
+        labelResult: "Result", optionPass: "Pass", optionFail: "Fail",
+        labelInterval: "Interval (Months)", labelAgency: "Calibration Agency",
+        labelCertFile: "Certificate File (PDF/Image, optional)", btnSaveCalibration: "Save Pump Calibration",
+        labelBillFile: "Expense Bill File (multiple allowed, PDF/Image, optional)", linkViewBill: "View Expense Bill",
+        btnAttachBill: "Attach Bill", attachingBill: "Uploading...",
+        cardCalibInfo: "Jack Calibration Info",
+        sumCalibCountdown: "Time Until Next Calibration",
+        calibCountdownFormat: "{months} months {days} days", calibOverdueFormat: "Overdue by {months} months {days} days",
+        sumCalibAgency: "Last Calibration Agency", sumCalibResult: "Last Calibration Result",
+        cardJackRepair: "Record Jack Repair", labelRepairDate: "Repair Date", labelMaintDate: "Maintenance Date",
+        labelDetail: "Details", labelRepairShop: "Repair Shop",
+        btnSaveJackRepair: "Save Repair",
+        cardPumpService: "Pump Service", tabPumpScheduled: "Scheduled Maintenance", tabPumpRepair: "Repair",
+        btnSavePumpMaintenance: "Save Pump Maintenance", btnSavePumpRepair: "Save Pump Repair",
+        cardRepairHistory: "Equipment Repair History",
+        tabHistJackRepair: "Jack Repair History", tabHistPumpRepair: "Pump Repair History",
+        tabHistPumpMaint: "Pump Maintenance History", noHistoryFound: "No history found", histLoading: "Loading...",
+        cardCheckoutReturn: "Checkout / Return Equipment",
+        cardCheckout: "Check out Equipment", labelCheckedOutBy: "Checked Out By / Responsible Team",
+        labelCheckoutDate: "Checkout Date", labelSite: "Site / Project", btnSaveCheckout: "Save Checkout",
+        labelLoanForm: "Loan Form File (PDF/Image, optional)",
+        confirmCheckoutTitle: "Confirm equipment checkout", confirmCheckoutText: "Check out {equipment} to {tech} at {site}?",
+        btnConfirmCheckout: "Confirm", btnCancel: "Cancel", checkoutSuccessTitle: "Checkout saved", errorTitle: "Something went wrong",
+        confirmSaveTitle: "Confirm save", btnConfirmSave: "Confirm",
+        confirmPairingText: "Pair jack {jackId} with pump {pumpId}?",
+        confirmCalibrationText: "Save the calibration record for pump {pumpId}?",
+        confirmJackRepairText: "Save this repair record for jack {jackId}?",
+        confirmPumpMaintText: "Save this maintenance record for pump {pumpId}?",
+        confirmPumpRepairText: "Save this repair record for pump {pumpId}?",
+        confirmReturnText: "Return equipment {equipment}?",
+        cardReturn: "Return Equipment", labelReturnDate: "Return Date", btnSaveReturn: "Save Return",
+        selectJackId: "Select Jack ID", selectJackPumpId: "Select Equipment", selectPumpId: "Select Pump ID", selectTech: "Select Technician",
+        pairedPumpHint: "Paired pump: {pump}", noPumpHint: "No pump paired yet",
+        pairedJackHint: "Paired jack: {jack}", noJackHint: "No jack paired yet",
+        fileTooLarge: "File is too large (10MB limit)", searchDropdown: "Type to search...",
+        calibOverdueDot: "Calibration overdue", calibDueSoonDot: "Calibration due soon (within 1 month)",
+      },
+    };
+
+    // Server responses come back as {key, params} (success) or an Error whose
+    // message is JSON-encoded {key, params} (failure) — translated here so the
+    // sheet-side code stays language-agnostic.
+    const MSG_I18N = {
+      th: {
+        jackRegistered: "✅ บันทึกเครื่องดึง {id} แล้ว",
+        pumpRegistered: "✅ บันทึกปั๊ม {id} แล้ว",
+        technicianAdded: "✅ เพิ่มช่าง {name} แล้ว",
+        paired: "✅ จับคู่ {jackId} กับ {pumpId} แล้ว",
+        calibrationRecorded: "✅ บันทึก Calibration ของปั๊ม {pumpId} แล้ว (ครบกำหนดถัดไป {dueDate})",
+        jackRepairRecorded: "✅ บันทึกการซ่อม {jackId} แล้ว",
+        pumpMaintenanceRecorded: "✅ บันทึก Maintenance ของปั๊ม {pumpId} แล้ว (ครบกำหนดถัดไป {dueDate})",
+        pumpRepairRecorded: "✅ บันทึกการซ่อมปั๊ม {pumpId} แล้ว",
+        repairMarkedDone: "✅ บันทึก {id} ซ่อมเสร็จแล้ว",
+        maintenanceReturned: "✅ บันทึกรับเครื่อง {id} กลับจาก Maintain แล้ว",
+        checkedOut: "✅ เบิก {jackId} ให้ {person} แล้ว",
+        returned: "✅ คืน {jackId} แล้ว",
+        loanFormAttached: "✅ แนบใบเบิกของ {jackId} แล้ว",
+        billAttached: "✅ แนบบิลค่าซ่อมแล้ว",
+        certAttached: "✅ แนบเอกสาร Calibrate ของปั๊ม {pumpId} แล้ว",
+        errNoCalibration: "ยังไม่มีบันทึก Calibrate ของปั๊ม {pumpId}",
+        errInvalidBillType: "ประเภทประวัติไม่ถูกต้อง",
+        errLogNotFound: "ไม่พบรายการประวัตินี้ (อาจถูกลบหรือแก้ไขไปแล้ว)",
+        errJackIdRequired: "กรุณากรอกรหัสเครื่องดึง (Jack ID)",
+        errJackExists: "มีรหัสเครื่องดึง \"{id}\" อยู่แล้ว",
+        errJackNotFound: "ไม่พบข้อมูลเครื่องดึง {jackId}",
+        errPumpIdRequired: "กรุณากรอกรหัสปั๊ม (Pump ID)",
+        errPumpExists: "มีรหัสปั๊ม \"{id}\" อยู่แล้ว",
+        errTechNameRequired: "กรุณากรอกชื่อช่าง",
+        errTechExists: "มีชื่อช่าง \"{name}\" อยู่แล้ว",
+        errAlreadyCheckedOut: "{jackId} ถูกเบิกอยู่แล้ว — กรุณาคืนก่อน",
+        errNoOpenCheckout: "{jackId} ไม่มีรายการเบิกที่ค้างอยู่",
+        loadFailed: "โหลดข้อมูลไม่สำเร็จ: {detail}",
+      },
+      en: {
+        jackRegistered: "✅ Jack {id} registered",
+        pumpRegistered: "✅ Pump {id} registered",
+        technicianAdded: "✅ Technician {name} added",
+        paired: "✅ Paired {jackId} with {pumpId}",
+        calibrationRecorded: "✅ Calibration recorded for pump {pumpId} (next due {dueDate})",
+        jackRepairRecorded: "✅ Repair recorded for {jackId}",
+        pumpMaintenanceRecorded: "✅ Maintenance recorded for pump {pumpId} (next due {dueDate})",
+        pumpRepairRecorded: "✅ Repair recorded for pump {pumpId}",
+        repairMarkedDone: "✅ Marked {id}'s repair as done",
+        maintenanceReturned: "✅ Marked {id} as returned from maintenance",
+        checkedOut: "✅ {jackId} checked out to {person}",
+        returned: "✅ {jackId} returned",
+        loanFormAttached: "✅ Loan form attached for {jackId}",
+        billAttached: "✅ Bill attached",
+        certAttached: "✅ Calibration document attached for pump {pumpId}",
+        errNoCalibration: "No Calibration record yet for pump {pumpId}",
+        errInvalidBillType: "Invalid history type",
+        errLogNotFound: "Log entry not found (it may have been deleted or edited)",
+        errJackIdRequired: "Jack ID is required",
+        errJackExists: "Jack ID \"{id}\" already exists",
+        errJackNotFound: "Jack {jackId} not found",
+        errPumpIdRequired: "Pump ID is required",
+        errPumpExists: "Pump ID \"{id}\" already exists",
+        errTechNameRequired: "Technician name is required",
+        errTechExists: "Technician \"{name}\" already exists",
+        errAlreadyCheckedOut: "{jackId} is already checked out — return it first",
+        errNoOpenCheckout: "{jackId} has no open checkout record",
+        loadFailed: "Failed to load data: {detail}",
+      },
+    };
+
+    function fillTemplate_(template, params) {
+      return template.replace(/\{(\w+)\}/g, (m, k) => (params && params[k] !== undefined) ? params[k] : m);
+    }
+
+    // Translates a {key, params} success payload from the server.
+    function translateResult(res) {
+      const dict = MSG_I18N[currentLang];
+      if (res && res.key && dict[res.key]) return fillTemplate_(dict[res.key], res.params);
+      return (res && res.message) || "";
+    }
+
+    // Translates a server Error — message is JSON {key, params} when it came from fail_(),
+    // plain text otherwise (e.g. an unexpected exception).
+    // err.message is usually exactly the JSON string fail_() threw server-side
+    // ({"key":...,"params":...}), but Apps Script's client/server bridge
+    // sometimes hands it back with a leading "Error: " — strip that before
+    // parsing so both forms translate correctly instead of falling back to
+    // the raw JSON text.
+    function translateError(err) {
+      try {
+        const raw = String((err && err.message) || err).replace(/^Error:\s*/, "");
+        const parsed = JSON.parse(raw);
+        const dict = MSG_I18N[currentLang];
+        if (parsed && parsed.key && dict[parsed.key]) return fillTemplate_(dict[parsed.key], parsed.params);
+      } catch (e) { /* not a JSON-encoded error, fall through */ }
+      return (err && err.message) || String(err);
+    }
+
+    let currentLang = localStorage.getItem("ptLang") || "th";
+    let jackPumpMap = {};
+    let pumpJackMap = {};
+
+    function t(key) { return I18N[currentLang][key] || key; }
+
+    function applyLanguage(lang) {
+      currentLang = lang;
+      localStorage.setItem("ptLang", lang);
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        el.textContent = t(el.dataset.i18n);
+      });
+      document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+        el.placeholder = t(el.dataset.i18nPlaceholder);
+      });
+      document.querySelectorAll(".lang-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.lang === lang);
+      });
+      loadDropdowns();
+      const selectedJack = document.getElementById("info-jack-select").value;
+      if (selectedJack) {
+        google.script.run.withSuccessHandler(renderJackSummary).withFailureHandler(() => {}).getJackSummary(selectedJack);
+      }
+    }
+
+    document.querySelectorAll(".lang-btn").forEach((btn) => {
+      btn.addEventListener("click", () => applyLanguage(btn.dataset.lang));
+    });
+
+    // ===== Theme toggle (light/dark) =====
+    // No stored choice → follows the OS setting (see the plain @media block
+    // in <style>). Once the user clicks, data-theme is set explicitly and
+    // wins over the OS setting from then on (see the :not() guard + the
+    // [data-theme="dark"] block in <style>).
+    const SUN_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
+    const MOON_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>';
+
+    function systemPrefersDark() {
+      return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    }
+
+    function effectiveTheme() {
+      const stored = localStorage.getItem("ptTheme");
+      if (stored === "light" || stored === "dark") return stored;
+      return systemPrefersDark() ? "dark" : "light";
+    }
+
+    function applyStoredTheme() {
+      const stored = localStorage.getItem("ptTheme");
+      if (stored === "light" || stored === "dark") {
+        document.documentElement.setAttribute("data-theme", stored);
+      } else {
+        document.documentElement.removeAttribute("data-theme");
+      }
+      document.getElementById("theme-toggle").innerHTML = effectiveTheme() === "dark" ? MOON_ICON : SUN_ICON;
+    }
+
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+      localStorage.setItem("ptTheme", effectiveTheme() === "dark" ? "light" : "dark");
+      applyStoredTheme();
+    });
+
+    applyStoredTheme();
+
+    // ===== Tabs =====
+    // Pulled out of the click handler so a Rich Menu link like
+    // .../exec?tab=calibrate can land straight on that page too — each of
+    // the 5 tabs is meant to work as its own standalone entry point.
+    function switchTab(page) {
+      const btn = document.querySelector(`.tab-btn[data-page="${page}"]`);
+      const pageEl = document.getElementById("page-" + page);
+      if (!pageEl) return false;
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".page").forEach((p) => p.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      pageEl.classList.add("active");
+      return true;
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.page));
+    });
+
+    // ?tab=register|calibrate|repair|checkout|info in the URL (e.g. from a
+    // LINE Rich Menu button) selects that tab on load instead of the default,
+    // AND hides the other 4 tabs entirely — each Rich Menu link is meant to
+    // feel like its own standalone page, not the full app with extra tabs
+    // still reachable. Opening the plain URL with no ?tab= still shows the
+    // full 5-tab app as before, for anyone using it directly in a browser.
+    (function applyTabFromUrl() {
+      // Set server-side in doGet() via a template scriptlet — reading
+      // window.location.search here doesn't work reliably because Apps
+      // Script serves this page's content inside an iframe on a different
+      // origin from the /exec URL that carries the ?tab= query string.
+      // On GitHub Pages nothing fills the template tag in, so it still starts
+      // with "<" and the query string is read directly instead.
+      let requested = "<?= initialTab ?>";
+      if (requested.charAt(0) === "<") {
+        const tab = new URLSearchParams(location.search).get("tab") || "";
+        requested = ["register", "calibrate", "repair", "checkout", "info"].includes(tab) ? tab : "";
+      }
+      if (!requested) return;
+      if (!switchTab(requested)) return;
+      document.querySelector("nav").style.display = "none";
+    })();
+
+    // Sub-tabs within a single card (e.g. Pump Service: Scheduled/Repair) —
+    // scoped to the closest .card so multiple sub-tab groups can coexist.
+    document.querySelectorAll(".subtab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const card = btn.closest(".card");
+        card.querySelectorAll(".subtab-btn").forEach((b) => b.classList.remove("active"));
+        card.querySelectorAll(".subpage").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.subpage).classList.add("active");
+      });
+    });
+
+    // ===== Result banner =====
+    function showBanner(text, ok) {
+      const el = document.getElementById("banner");
+      el.textContent = text;
+      el.className = ok ? "ok" : "err";
+      el.style.display = "block";
+      setTimeout(() => { el.style.display = "none"; }, 3500);
+    }
+
+    // ===== Dropdown data =====
+    function fillSelect(selector, items, placeholder) {
+      document.querySelectorAll(selector).forEach((sel) => {
+        const current = sel.value;
+        sel.innerHTML = `<option value="">${placeholder}</option>` +
+          items.map((v) => `<option value="${v}">${v}</option>`).join("");
+        if (items.includes(current)) sel.value = current;
+      });
+    }
+
+    // Standing rule (applied per dropdown as requested, not auto-extended):
+    // a select labeled "เครื่องดึง" (equipment, meaning the jack+pump set)
+    // must show both IDs together (e.g. "PT25, 383224") via the
+    // .jack-pump-select marker class. Currently used by Calibration Info,
+    // Jack Info, Checkout, and Return; Pairing form stays Jack-ID-only.
+    function fillJackSelectWithPump(selector, items, placeholder) {
+      document.querySelectorAll(selector).forEach((sel) => {
+        const current = sel.value;
+        sel.innerHTML = `<option value="">${placeholder}</option>` +
+          items.map((v) => {
+            const pump = jackPumpMap[v];
+            const label = pump ? `${v}, ${pump}` : v;
+            return `<option value="${v}">${label}</option>`;
+          }).join("");
+        if (items.includes(current)) sel.value = current;
+      });
+    }
+
+    // Renders the equipment overview card's Available/Checked Out lists.
+    // valueField picks which extra column to show per row (Location for the
+    // Available list, Checked Out By for the Checked Out list) — plain rows
+    // reusing the same .summary-row look as the jack detail card. Red dot =
+    // overdue, amber dot = due within 1 month (Stressing_Master/Pump_Registry's
+    // own "Due Soon" formula threshold — see calibAlertDot_).
+    function calibAlertDot_(overdue, dueSoon) {
+      if (overdue) return `<span class="row-alert-dot" title="${t("calibOverdueDot")}"></span>`;
+      if (dueSoon) return `<span class="row-alert-dot row-alert-dot-warn" title="${t("calibDueSoonDot")}"></span>`;
+      return "";
+    }
+
+    function renderJackStatusList(containerId, items, valueBuilder) {
+      const el = document.getElementById(containerId);
+      if (!items || !items.length) {
+        el.innerHTML = `<p class="empty-hint">${t("noEquipmentInList")}</p>`;
+        return;
+      }
+      el.innerHTML = items.map((item) => {
+        const label = item.pumpId ? `${item.jackId}, ${item.pumpId}` : item.jackId;
+        const dot = calibAlertDot_(item.calibOverdue, item.calibDueSoon);
+        return `<div class="summary-row"><span class="s-label">${label}${dot}</span><span class="s-value">${valueBuilder(item)}</span></div>`;
+      }).join("");
+    }
+
+    // "อะไหล่, สำรอง" sub-tab — jacks with no paired pump and pumps with no
+    // paired jack. Shown as two separate sections (jacks on top, pumps
+    // below) rather than one combined list, since there's no "jackId,
+    // pumpId" pair to speak of once something's unpaired — each stands on
+    // its own. Pumps still carry their own Calibration Status independent
+    // of pairing (Pump_Registry has its own formulas for that), so the
+    // overdue dot still applies there; jacks don't have an equivalent of
+    // their own once unpaired (see PROJECT.md).
+    function renderSpareList(containerId, jacks, pumps) {
+      const el = document.getElementById(containerId);
+      if ((!jacks || !jacks.length) && (!pumps || !pumps.length)) {
+        el.innerHTML = `<p class="empty-hint">${t("noEquipmentInList")}</p>`;
+        return;
+      }
+      const jackRows = (jacks || []).map((j) =>
+        `<div class="summary-row"><span class="s-label">${j.id}</span><span class="s-value">${j.location || "-"}</span></div>`
+      ).join("") || `<p class="empty-hint">${t("noEquipmentInList")}</p>`;
+      const pumpRows = (pumps || []).map((p) => {
+        const dot = calibAlertDot_(p.calibOverdue, p.calibDueSoon);
+        return `<div class="summary-row"><span class="s-label">${p.id}${dot}</span></div>`;
+      }).join("") || `<p class="empty-hint">${t("noEquipmentInList")}</p>`;
+      el.innerHTML =
+        `<div class="spare-section-title">${t("sectionSpareJacks")}</div>${jackRows}` +
+        `<div class="spare-section-title">${t("sectionSparePumps")}</div>${pumpRows}`;
+    }
+
+    // Available list shows Location plus repair/maintenance status (if the
+    // jack and/or its paired pump was last sent out) — e.g. "Warehouse,
+    // Jack sent for repair: SUS". Falls back to the plain "Available" badge
+    // text when none of the three apply. Cleared via the "ซ่อมเสร็จแล้ว" /
+    // "รับเครื่องกลับแล้ว" buttons on the repair-history card, not
+    // automatically.
+    function availableStatusValue(item) {
+      const parts = [];
+      if (item.jackRepairShop) parts.push(fillTemplate_(t("jackSentForRepair"), { shop: item.jackRepairShop }));
+      if (item.pumpRepairShop) parts.push(fillTemplate_(t("pumpSentForRepair"), { shop: item.pumpRepairShop }));
+      if (item.pumpMaintenanceShop) parts.push(fillTemplate_(t("pumpSentForMaintenance"), { shop: item.pumpMaintenanceShop }));
+      const loc = item.location || "-";
+      if (!parts.length) return `${loc} <span class="badge badge-ok">${t("statusAvailable")}</span>`;
+      return `${loc} <span class="badge badge-warn">${parts.join(", ")}</span>`;
+    }
+
+    function checkedOutStatusValue(item) {
+      return `${item.checkedOutBy || "-"} <span class="badge badge-warn">${t("statusCheckedOut")}</span>`;
+    }
+
+    // Equipment Repair History card — 3 sub-tabs (Jack Repair / Pump Repair /
+    // Pump Maintenance), each with its own dropdown wired up here via the
+    // .hist-select class rather than a per-tab bindForm, since these just
+    // look up and display history instead of submitting anything.
+    // List is sorted by actual Repair/Maintenance Date (server-side, see
+    // getEquipmentHistory), not by entry order, so a backdated row isn't
+    // necessarily first. "ซ่อมเสร็จแล้ว"/"รับเครื่องกลับแล้ว" only makes
+    // sense on the one row the server flags h.isActive — the row actually
+    // driving the "sent for repair/maintenance" badge on the overview card
+    // (that's always whichever row was entered into the sheet *last*,
+    // regardless of its date — see getEquipmentHistory's comment) — and
+    // only while that row still has a Repair Shop and isn't already marked
+    // returned.
+    function renderHistoryList(el, history, type, id) {
+      if (!history || !history.length) {
+        el.innerHTML = `<p class="empty-hint">${t("noHistoryFound")}</p>`;
+        return;
+      }
+      el.innerHTML = history.map((h) => `
+        <div class="history-item">
+          <div class="h-top"><span>${fmtDate(h.date)}</span><span>${h.shop || "-"}</span></div>
+          <div class="h-detail">${h.details || "-"}</div>
+          <div class="h-bill-attach">
+            <input type="file" class="bill-file-input" multiple accept=".pdf,.jpg,.jpeg,.png,.heic">
+            <button type="button" class="bill-attach-btn" data-hist-type="${type}" data-log-id="${h.logId}">${t("btnAttachBill")}</button>
+            ${h.billLink ? `<a class="bill-attach-btn" href="${h.billLink}" target="_blank" rel="noopener">${t("linkViewBill")}</a>` : ""}
+          </div>
+          ${(h.isActive && h.shop && !h.returned) ? `
+          <div class="h-bill-attach">
+            <button type="button" class="bill-attach-btn mark-returned-btn" data-hist-type="${type}" data-id="${id}">${type === "pumpMaintenance" ? t("btnMaintenanceReturned") : t("btnRepairDone")}</button>
+          </div>` : ""}
+          ${h.recordedBy ? `<div class="h-by">${t("labelRecordedBy")}: ${h.recordedBy}</div>` : ""}
+        </div>
+      `).join("");
+    }
+
+    document.querySelectorAll(".hist-select").forEach((sel) => {
+      sel.addEventListener("change", (e) => {
+        const type = e.target.dataset.histType;
+        const targetEl = document.getElementById(e.target.dataset.histTarget);
+        const id = e.target.value;
+        if (!id) { targetEl.innerHTML = ""; return; }
+        targetEl.innerHTML = `<p class="empty-hint">${t("histLoading")}</p>`;
+        google.script.run
+          .withSuccessHandler((history) => renderHistoryList(targetEl, history, type, id))
+          .withFailureHandler((err) => { targetEl.innerHTML = `<p class="empty-hint">${translateError(err)}</p>`; })
+          .getEquipmentHistory(type, id);
+      });
+    });
+
+    // Attaching bill(s) to a past repair/maintenance row: each history row
+    // has its own native file input (multi-select) plus an attach button.
+    // Files accumulate in a per-row Drive folder server-side (see
+    // saveBillFilesToFolder_ in Code.gs) rather than overwriting each other,
+    // so the button stays available even after a bill's already attached —
+    // repeat attaches just add more into the same folder. Delegated on
+    // document rather than bound per-button, since rows are re-rendered
+    // wholesale (innerHTML) on every dropdown change.
+    document.addEventListener("click", async (e) => {
+      const btn = e.target.closest(".bill-attach-btn:not(.mark-returned-btn)");
+      if (!btn) return;
+      const row = btn.closest(".history-item");
+      const fileInput = row.querySelector(".bill-file-input");
+      const rawFiles = Array.from(fileInput.files || []);
+      if (!rawFiles.length) return;
+
+      const histType = btn.dataset.histType;
+      const logId = btn.dataset.logId;
+      btn.disabled = true;
+      btn.textContent = t("attachingBill");
+
+      let billFiles;
+      try {
+        billFiles = await Promise.all(rawFiles.map(processPickedFile));
+      } catch (err) {
+        Swal.fire({ icon: "error", title: t("errorTitle"), text: t("fileTooLarge") });
+        btn.disabled = false;
+        btn.textContent = t("btnAttachBill");
+        return;
+      }
+      const sel = document.querySelector(`.hist-select[data-hist-type="${histType}"]`);
+      google.script.run
+        .withSuccessHandler(() => {
+          Swal.fire({ icon: "success", title: t("billAttached"), timer: 1800, showConfirmButton: false });
+          if (sel) sel.dispatchEvent(new Event("change"));
+        })
+        .withFailureHandler((err) => {
+          Swal.fire({ icon: "error", title: t("errorTitle"), text: translateError(err) });
+          btn.disabled = false;
+          btn.textContent = t("btnAttachBill");
+        })
+        .attachRepairBill({ type: histType, logId: logId, billFiles: billFiles });
+    });
+
+    // "ซ่อมเสร็จแล้ว" (Jack/Pump Repair) / "รับเครื่องกลับแล้ว" (Pump
+    // Maintenance) — only ever rendered on the latest row while it still
+    // has a Repair Shop and isn't already returned (see renderHistoryList),
+    // so no extra guard needed here for which row this is. This stamps the
+    // existing row's "Returned At" in place server-side (markReturned_ in
+    // Code.gs) rather than adding a new history row — the repair/
+    // maintenance history list only ever shows genuine logged entries, per
+    // how the team wants it. Refreshes both this history list (the button
+    // disappears once the row it's on comes back marked returned) and the
+    // equipment overview card (its "sent for repair/maintenance" badge
+    // clears) after a successful save.
+    document.addEventListener("click", async (e) => {
+      const btn = e.target.closest(".mark-returned-btn");
+      if (!btn) return;
+      const histType = btn.dataset.histType;
+      const id = btn.dataset.id;
+      const isMaintenance = histType === "pumpMaintenance";
+
+      const result = await Swal.fire({
+        icon: "question",
+        title: t("confirmSaveTitle"),
+        text: fillTemplate_(t(isMaintenance ? "confirmMaintenanceReturnedText" : "confirmRepairDoneText"), { id }),
+        showCancelButton: true, confirmButtonText: t("btnConfirmSave"), cancelButtonText: t("btnCancel"),
+        confirmButtonColor: "var(--primary)",
+      });
+      if (!result.isConfirmed) return;
+
+      btn.disabled = true;
+      const sel = document.querySelector(`.hist-select[data-hist-type="${histType}"]`);
+      const serverFn = isMaintenance ? "markMaintenanceReturned" : (histType === "jackRepair" ? "markJackRepairDone" : "markPumpRepairDone");
+      google.script.run
+        .withSuccessHandler((res) => {
+          Swal.fire({ icon: "success", title: translateResult(res), timer: 1800, showConfirmButton: false });
+          if (sel) sel.dispatchEvent(new Event("change"));
+          loadDropdowns();
+        })
+        .withFailureHandler((err) => {
+          Swal.fire({ icon: "error", title: t("errorTitle"), text: translateError(err) });
+          btn.disabled = false;
+        })
+        [serverFn](id);
+    });
+
+    // Shows the paired jack/pump next to whichever <select> was just changed —
+    // Jack ID selects show their paired pump, Pump ID selects show their paired
+    // jack, both via the same sibling <span class="pump-hint">.
+    function updatePairHint(select) {
+      const hint = select.nextElementSibling;
+      if (!hint || !hint.classList.contains("pump-hint")) return;
+      if (!select.value) { hint.textContent = ""; return; }
+      if (select.classList.contains("sel-pump")) {
+        const jack = pumpJackMap[select.value];
+        hint.textContent = jack ? fillTemplate_(t("pairedJackHint"), { jack }) : t("noJackHint");
+      } else {
+        const pump = jackPumpMap[select.value];
+        hint.textContent = pump ? fillTemplate_(t("pairedPumpHint"), { pump }) : t("noPumpHint");
+      }
+    }
+
+    function updateAllPumpHints() {
+      document.querySelectorAll(".sel-jack, .sel-checked-out, .sel-pump").forEach(updatePairHint);
+    }
+
+    document.addEventListener("change", (e) => {
+      if (e.target.matches(".sel-jack, .sel-checked-out, .sel-pump")) updatePairHint(e.target);
+    });
+
+    // ===== Jack summary card =====
+    const STATUS_KEYS = {
+      OK: "statusOK", "Due Soon": "statusDueSoon", Overdue: "statusOverdue",
+      Available: "statusAvailable", "Checked Out": "statusCheckedOut",
+    };
+    const STATUS_BADGE_CLASS = {
+      OK: "badge-ok", "Due Soon": "badge-warn", Overdue: "badge-bad",
+      Available: "badge-ok", "Checked Out": "badge-warn",
+    };
+
+    // The server pre-formats dates into dd/mm/yyyy strings (see fmtDateForClient_
+    // in Code.gs), so this just handles the empty case.
+    function fmtDate(v) {
+      return v || "-";
+    }
+
+    function statusBadge(status) {
+      if (!status) return "-";
+      const label = STATUS_KEYS[status] ? t(STATUS_KEYS[status]) : status;
+      const cls = STATUS_BADGE_CLASS[status] || "";
+      return `<span class="badge ${cls}">${label}</span>`;
+    }
+
+    function summaryRow(labelKey, valueHtml) {
+      return `<div class="summary-row"><span class="s-label">${t(labelKey)}</span><span class="s-value">${valueHtml}</span></div>`;
+    }
+
+    let currentSummaryJackId = null;
+
+    function renderJackSummary(data) {
+      currentSummaryJackId = data.jackId;
+      document.getElementById("jack-summary-empty").style.display = "none";
+      document.getElementById("jack-summary-grid").innerHTML = [
+        summaryRow("sumPairedPump", data.pairedPumpId ? `${data.jackId}, ${data.pairedPumpId}` : data.jackId),
+        summaryRow("sumPurchaseDate", fmtDate(data.purchaseDate)),
+        summaryRow("sumAge", data.age || "-"),
+        summaryRow("sumLastCalib", fmtDate(data.lastCalibration)),
+        summaryRow("sumCalibDue", fmtDate(data.calibrationDue)),
+        summaryRow("sumCalibStatus", statusBadge(data.calibrationStatus)),
+        summaryRow("sumLastMaint", fmtDate(data.lastMaintenance)),
+        summaryRow("sumMaintDue", fmtDate(data.maintenanceDue)),
+        summaryRow("sumMaintStatus", statusBadge(data.maintenanceStatus)),
+        summaryRow("sumPumpRepairStatus", data.pumpRepairShop ? fillTemplate_(t("statusRepairSent"), { date: fmtDate(data.pumpRepairDate), shop: data.pumpRepairShop }) : "-"),
+        summaryRow("sumJackRepairStatus", data.jackRepairShop ? fillTemplate_(t("statusRepairSent"), { date: fmtDate(data.jackRepairDate), shop: data.jackRepairShop }) : "-"),
+        summaryRow("sumTeam", data.team || "-"),
+        summaryRow("sumLocation", data.location || "-"),
+        summaryRow("sumCheckoutStatus", statusBadge(data.checkoutStatus)),
+        summaryRow("sumCheckedOutBy", data.checkedOutBy || "-"),
+        summaryRow("sumCheckoutDate", fmtDate(data.checkoutDate)),
+        summaryRow("sumEquipStatus", data.equipmentStatus || "-"),
+        summaryRow("sumNotes", data.notes || "-"),
+      ].join("");
+      const loanFormBtn = document.getElementById("loan-form-btn");
+      const attachLoanFormForm = document.getElementById("form-attach-loanform");
+      if (data.loanFormLink) {
+        loanFormBtn.href = data.loanFormLink;
+        loanFormBtn.textContent = t("btnDownloadLoanForm");
+        loanFormBtn.style.display = "block";
+        attachLoanFormForm.style.display = "none";
+      } else if (data.checkoutStatus === "Checked Out") {
+        loanFormBtn.style.display = "none";
+        attachLoanFormForm.style.display = "block";
+      } else {
+        loanFormBtn.style.display = "none";
+        attachLoanFormForm.style.display = "none";
+      }
+      document.getElementById("jack-summary-card").style.display = "block";
+    }
+
+    function hideJackSummary() {
+      currentSummaryJackId = null;
+      document.getElementById("jack-summary-card").style.display = "none";
+      document.getElementById("loan-form-btn").style.display = "none";
+      document.getElementById("form-attach-loanform").style.display = "none";
+      document.getElementById("jack-summary-empty").style.display = "block";
+    }
+
+    document.getElementById("info-jack-select").addEventListener("change", (e) => {
+      const jackId = e.target.value;
+      if (!jackId) { hideJackSummary(); return; }
+      document.getElementById("jack-summary-empty").style.display = "none";
+      document.getElementById("jack-summary-card").style.display = "block";
+      document.getElementById("jack-summary-grid").innerHTML = "...";
+      document.getElementById("loan-form-btn").style.display = "none";
+      document.getElementById("form-attach-loanform").style.display = "none";
+      google.script.run
+        .withSuccessHandler(renderJackSummary)
+        .withFailureHandler((err) => { hideJackSummary(); showBanner(translateError(err), false); })
+        .getJackSummary(jackId);
+    });
+
+    // Calibrate tab's own jack lookup card — reuses the same getJackSummary
+    // payload as the Info tab's full summary, just shows the
+    // calibration-specific slice of it (plus the countdown and the
+    // certificate download button, moved here from the Info tab).
+    function resultLabel(result) {
+      if (result === "Pass") return t("optionPass");
+      if (result === "Fail") return t("optionFail");
+      return "-";
+    }
+
+    function calibCountdownText(data) {
+      if (data.calibrationCountdownMonths === null || data.calibrationCountdownMonths === undefined) return "-";
+      const vars = { months: data.calibrationCountdownMonths, days: data.calibrationCountdownDays };
+      return fillTemplate_(data.calibrationOverdue ? t("calibOverdueFormat") : t("calibCountdownFormat"), vars);
+    }
+
+    function renderCalibInfo(data) {
+      document.getElementById("calib-info-empty").style.display = "none";
+      document.getElementById("calib-info-grid").innerHTML = [
+        summaryRow("sumPairedPump", data.pairedPumpId ? `${data.jackId}, ${data.pairedPumpId}` : data.jackId),
+        summaryRow("sumLastCalib", fmtDate(data.lastCalibration)),
+        summaryRow("sumCalibDue", fmtDate(data.calibrationDue)),
+        summaryRow("sumCalibStatus", statusBadge(data.calibrationStatus)),
+        summaryRow("sumCalibCountdown", calibCountdownText(data)),
+        summaryRow("sumCalibAgency", data.calibrationAgency || "-"),
+        summaryRow("sumCalibResult", resultLabel(data.calibrationResult)),
+      ].join("");
+      const certBtn = document.getElementById("calib-cert-btn");
+      if (data.certificateLink) {
+        certBtn.href = data.certificateLink;
+        certBtn.textContent = t("btnDownloadCert");
+        certBtn.style.display = "block";
+      } else {
+        certBtn.style.display = "none";
+      }
+      // Attach/replace form: only once there's an actual Calibrate record
+      // for the paired pump to attach it to (certificates hang off the
+      // pump's latest Calibration_Log row, see attachCalibrationCertificate).
+      currentCalibPumpId = (data.pairedPumpId && data.lastCalibration) ? data.pairedPumpId : null;
+      document.getElementById("form-attach-cert").style.display = currentCalibPumpId ? "block" : "none";
+    }
+
+    let currentCalibPumpId = null;
+
+    function hideCalibInfo() {
+      currentCalibPumpId = null;
+      document.getElementById("calib-info-grid").innerHTML = "";
+      document.getElementById("calib-cert-btn").style.display = "none";
+      document.getElementById("form-attach-cert").style.display = "none";
+      document.getElementById("calib-info-empty").style.display = "block";
+    }
+
+    document.getElementById("form-attach-cert").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const btn = form.querySelector("button.submit");
+      btn.disabled = true;
+      let certFile;
+      try {
+        certFile = await readOptionalFile(form, "certFile");
+      } catch (err) {
+        btn.disabled = false;
+        Swal.fire({ icon: "error", title: t("errorTitle"), text: t("fileTooLarge") });
+        return;
+      }
+      const pumpId = currentCalibPumpId;
+      const jackId = document.getElementById("calib-jack-select").value;
+      google.script.run
+        .withSuccessHandler((res) => {
+          btn.disabled = false;
+          Swal.fire({ icon: "success", title: translateResult(res), timer: 1800, showConfirmButton: false });
+          form.reset();
+          google.script.run.withSuccessHandler(renderCalibInfo).withFailureHandler(() => {}).getJackSummary(jackId);
+        })
+        .withFailureHandler((err) => {
+          btn.disabled = false;
+          Swal.fire({ icon: "error", title: t("errorTitle"), text: translateError(err) });
+        })
+        .attachCalibrationCertificate({ pumpId: pumpId, certFile: certFile });
+    });
+
+    document.getElementById("calib-jack-select").addEventListener("change", (e) => {
+      const jackId = e.target.value;
+      if (!jackId) { hideCalibInfo(); return; }
+      document.getElementById("calib-info-empty").style.display = "none";
+      document.getElementById("calib-info-grid").innerHTML = "...";
+      document.getElementById("calib-cert-btn").style.display = "none";
+      document.getElementById("form-attach-cert").style.display = "none";
+      google.script.run
+        .withSuccessHandler(renderCalibInfo)
+        .withFailureHandler((err) => { hideCalibInfo(); showBanner(translateError(err), false); })
+        .getJackSummary(jackId);
+    });
+
+    function loadDropdowns() {
+      google.script.run.withSuccessHandler((data) => {
+        jackPumpMap = data.jackPumpMap || {};
+        pumpJackMap = data.pumpJackMap || {};
+        fillSelect(".sel-jack:not(.jack-pump-select)", data.jacks, t("selectJackId"));
+        fillJackSelectWithPump(".jack-pump-select.sel-jack", data.pairedJacks, t("selectJackPumpId"));
+        fillSelect(".sel-pump:not(.sel-pump-paired)", data.pumps, t("selectPumpId"));
+        fillSelect(".sel-pump-paired", data.pairedPumps, t("selectPumpId"));
+        fillJackSelectWithPump(".jack-pump-select.sel-checked-out", data.checkedOutJacks, t("selectJackPumpId"));
+        fillSelect(".sel-tech", data.technicians, t("selectTech"));
+        renderJackStatusList("subpage-status-available", data.available, availableStatusValue);
+        renderJackStatusList("subpage-status-checkedout", data.checkedOut, checkedOutStatusValue);
+        renderSpareList("subpage-status-spare", data.spareJacks, data.sparePumps);
+        document.getElementById("nav-alert-dot").classList.toggle("show", !!data.hasOverdue);
+        document.querySelectorAll("select.sel-jack, select.sel-pump, select.sel-tech, select.sel-checked-out")
+          .forEach(syncComboText);
+        updateAllPumpHints();
+        applyRememberedName();
+      }).withFailureHandler((err) => showBanner(fillTemplate_(MSG_I18N[currentLang].loadFailed, { detail: err.message }), false))
+        .getDropdownData();
+    }
+
+    // Not a lock (anyone can still change it) — just a per-device convenience so
+    // whoever normally uses this phone doesn't have to re-pick their own name
+    // every time. Remembered from the last "recordedBy"/"checkedOutBy" submitted.
+    function rememberName(name) {
+      if (!name) return;
+      try { localStorage.setItem("ptLastName", name); } catch (e) { /* storage unavailable, skip */ }
+    }
+
+    function applyRememberedName() {
+      let name;
+      try { name = localStorage.getItem("ptLastName"); } catch (e) { return; }
+      if (!name) return;
+      document.querySelectorAll('input[name="recordedBy"]').forEach((el) => {
+        if (!el.value) el.value = name;
+      });
+      document.querySelectorAll('select[name="checkedOutBy"]').forEach((el) => {
+        if (Array.from(el.options).some((o) => o.value === name)) el.value = name;
+      });
+    }
+
+    // Per-device history of typed Site/Project values (last 10, most recent
+    // first) shown as native <datalist> suggestions on the site field — pure
+    // convenience, not validation, so any free text is still allowed.
+    function rememberSite(site) {
+      if (!site) return;
+      let history;
+      try { history = JSON.parse(localStorage.getItem("ptSiteHistory") || "[]"); } catch (e) { history = []; }
+      history = [site, ...history.filter((s) => s !== site)].slice(0, 10);
+      try { localStorage.setItem("ptSiteHistory", JSON.stringify(history)); } catch (e) { /* storage unavailable, skip */ }
+      renderSiteHistory(history);
+    }
+
+    function renderSiteHistory(history) {
+      if (!history) {
+        try { history = JSON.parse(localStorage.getItem("ptSiteHistory") || "[]"); } catch (e) { history = []; }
+      }
+      const list = document.getElementById("site-history");
+      if (!list) return;
+      list.innerHTML = "";
+      history.forEach((s) => {
+        const opt = document.createElement("option");
+        opt.value = s;
+        list.appendChild(opt);
+      });
+    }
+
+    // ===== Bind forms to server functions =====
+    // Shows a confirm dialog first when confirmBuilder is given (returns the
+    // dialog's body text from the payload/form); saves immediately otherwise.
+    // Either way, success/failure now show as a SweetAlert2 popup instead of
+    // the plain #banner (still used for background load failures elsewhere).
+    function bindForm(formId, serverFn, buildPayload, refreshDropdowns, confirmBuilder) {
+      document.getElementById(formId).addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const form = e.target;
+        const payload = await buildPayload(new FormData(form));
+
+        const doSubmit = () => {
+          const btn = form.querySelector("button.submit");
+          btn.disabled = true;
+          google.script.run
+            .withSuccessHandler((res) => {
+              btn.disabled = false;
+              Swal.fire({ icon: "success", title: translateResult(res), timer: 1800, showConfirmButton: false });
+              rememberName(payload.recordedBy || payload.checkedOutBy);
+              rememberSite(payload.site);
+              form.reset();
+              if (refreshDropdowns) loadDropdowns(); else { updateAllPumpHints(); applyRememberedName(); }
+            })
+            .withFailureHandler((err) => {
+              btn.disabled = false;
+              Swal.fire({ icon: "error", title: t("errorTitle"), text: translateError(err) });
+            })
+            [serverFn](payload);
+        };
+
+        if (!confirmBuilder) { doSubmit(); return; }
+        Swal.fire({
+          icon: "question", title: t("confirmSaveTitle"), text: confirmBuilder(payload, form),
+          showCancelButton: true, confirmButtonText: t("btnConfirmSave"), cancelButtonText: t("btnCancel"),
+          confirmButtonColor: "var(--primary)",
+        }).then((result) => { if (result.isConfirmed) doSubmit(); });
+      });
+    }
+
+    bindForm("form-jack", "addJack", (fd) => ({
+      jackId: fd.get("jackId"), purchaseDate: fd.get("purchaseDate"),
+    }), true);
+
+    bindForm("form-pump", "addPump", (fd) => ({
+      pumpId: fd.get("pumpId"), purchaseDate: fd.get("purchaseDate"),
+    }), true);
+
+    bindForm("form-technician", "addTechnician", (fd) => fd.get("name"), true);
+
+    bindForm("form-pairing", "addPairing", async (fd) => {
+      const recordedBy = await getRecordedByName();
+      return { jackId: fd.get("jackId"), pumpId: fd.get("pumpId"), pairedDate: fd.get("pairedDate"), recordedBy };
+    }, true, (payload) => fillTemplate_(t("confirmPairingText"), payload));
+
+    // Calibration has its own handler (not bindForm) because attaching a certificate
+    // file means reading it into base64 asynchronously before the payload is ready.
+    const MAX_CERT_FILE_BYTES = 10 * 1024 * 1024; // 10MB (checked after image compression)
+    const CERT_IMAGE_MAX_DIMENSION = 1600; // px, longest side
+    const CERT_IMAGE_QUALITY = 0.8;
+
+    function readFileAsBase64(blob, nameOverride) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve({
+          fileName: nameOverride || blob.name || "file",
+          mimeType: blob.type || "application/octet-stream",
+          data: reader.result.split(",")[1],
+        });
+        reader.onerror = () => reject(new Error("file read failed"));
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    // Downscales + re-compresses a photo client-side (canvas -> JPEG) so a large
+    // camera photo doesn't need the person to resize it themselves before
+    // uploading. PDFs and HEIC pass through unchanged (browsers can't decode
+    // HEIC into a canvas reliably, and PDF compression isn't practical client-side).
+    function compressImage(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          let { width, height } = img;
+          const longest = Math.max(width, height);
+          if (longest > CERT_IMAGE_MAX_DIMENSION) {
+            const scale = CERT_IMAGE_MAX_DIMENSION / longest;
+            width = Math.round(width * scale);
+            height = Math.round(height * scale);
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+          canvas.toBlob(
+            (blob) => (blob ? resolve(blob) : reject(new Error("compress failed"))),
+            "image/jpeg",
+            CERT_IMAGE_QUALITY
+          );
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("image load failed")); };
+        img.src = url;
+      });
+    }
+
+    document.getElementById("form-calibration").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const btn = form.querySelector("button.submit");
+      const fileInput = form.querySelector('input[name="certFile"]');
+      const rawFile = fileInput.files[0];
+      btn.disabled = true;
+
+      let certFile = null;
+      if (rawFile) {
+        let blob = rawFile;
+        let outName = rawFile.name;
+        if (/^image\/(jpeg|png)$/i.test(rawFile.type)) {
+          try {
+            blob = await compressImage(rawFile);
+            outName = rawFile.name.replace(/\.[^.]+$/, "") + ".jpg";
+          } catch (e2) { /* compression failed — fall back to the original file */ }
+        }
+        if (blob.size > MAX_CERT_FILE_BYTES) {
+          btn.disabled = false;
+          Swal.fire({ icon: "error", title: t("errorTitle"), text: t("fileTooLarge") });
+          return;
+        }
+        certFile = await readFileAsBase64(blob, outName);
+      }
+
+      const recordedBy = await getRecordedByName();
+
+      const fd = new FormData(form);
+      const payload = {
+        pumpId: fd.get("pumpId"), date: fd.get("date"), result: fd.get("result"),
+        intervalMonths: fd.get("intervalMonths"), agency: fd.get("agency"),
+        recordedBy: recordedBy, certFile: certFile,
+      };
+
+      const result = await Swal.fire({
+        icon: "question", title: t("confirmSaveTitle"), text: fillTemplate_(t("confirmCalibrationText"), payload),
+        showCancelButton: true, confirmButtonText: t("btnConfirmSave"), cancelButtonText: t("btnCancel"),
+        confirmButtonColor: "var(--primary)",
+      });
+      if (!result.isConfirmed) { btn.disabled = false; return; }
+
+      google.script.run
+        .withSuccessHandler((res) => {
+          btn.disabled = false;
+          Swal.fire({ icon: "success", title: translateResult(res), timer: 1800, showConfirmButton: false });
+          rememberName(payload.recordedBy);
+          form.reset();
+          applyRememberedName();
+        })
+        .withFailureHandler((err) => { btn.disabled = false; Swal.fire({ icon: "error", title: t("errorTitle"), text: translateError(err) }); })
+        .addCalibration(payload);
+    });
+
+    // Reads an optional file input (compressing JPEG/PNG client-side first) into
+    // the same base64 shape addCalibration's certFile uses — shared here so the
+    // bill-upload forms below don't duplicate that compress/size-check logic.
+    // Compresses (if a JPEG/PNG photo) and base64-encodes a picked File,
+    // throwing FILE_TOO_LARGE if it's still over the limit afterward.
+    // Shared by readOptionalFile (form-bound inputs) and pickAndAttachBill
+    // (the standalone file picker on each repair-history row).
+    async function processPickedFile(rawFile) {
+      let blob = rawFile;
+      let outName = rawFile.name;
+      if (/^image\/(jpeg|png)$/i.test(rawFile.type)) {
+        try {
+          blob = await compressImage(rawFile);
+          outName = rawFile.name.replace(/\.[^.]+$/, "") + ".jpg";
+        } catch (e2) { /* compression failed — fall back to the original file */ }
+      }
+      if (blob.size > MAX_CERT_FILE_BYTES) throw new Error("FILE_TOO_LARGE");
+      return await readFileAsBase64(blob, outName);
+    }
+
+    async function readOptionalFile(form, inputName) {
+      const fileInput = form.querySelector(`input[name="${inputName}"]`);
+      const rawFile = fileInput ? fileInput.files[0] : null;
+      if (!rawFile) return null;
+      return await processPickedFile(rawFile);
+    }
+
+    // Reads every file picked in a multi-select <input type="file"> field
+    // into base64 (compressing photos same as processPickedFile), returning
+    // an array — empty if none were picked, since the field is optional.
+    async function readOptionalFiles(form, inputName) {
+      const fileInput = form.querySelector(`input[name="${inputName}"]`);
+      const rawFiles = fileInput ? Array.from(fileInput.files) : [];
+      return await Promise.all(rawFiles.map(processPickedFile));
+    }
+
+    // Same shape as bindForm (confirmBuilder optional), but reads an
+    // optional multi-file field into base64 first — file processing
+    // happens either way, confirm is shown just before submitting. Used
+    // only by the three bill-upload forms (Jack Repair / Pump Repair /
+    // Pump Maintenance), so fileFieldName's payload is always an array.
+    function bindFormWithFile(formId, serverFn, buildPayload, fileFieldName, refreshDropdowns, confirmBuilder) {
+      document.getElementById(formId).addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const form = e.target;
+        const btn = form.querySelector("button.submit");
+        btn.disabled = true;
+        let fileData;
+        try {
+          fileData = await readOptionalFiles(form, fileFieldName);
+        } catch (err) {
+          btn.disabled = false;
+          Swal.fire({ icon: "error", title: t("errorTitle"), text: t("fileTooLarge") });
+          return;
+        }
+        const payload = await buildPayload(new FormData(form));
+        payload[fileFieldName] = fileData;
+
+        const doSubmit = () => {
+          google.script.run
+            .withSuccessHandler((res) => {
+              btn.disabled = false;
+              Swal.fire({ icon: "success", title: translateResult(res), timer: 1800, showConfirmButton: false });
+              rememberName(payload.recordedBy);
+              form.reset();
+              if (refreshDropdowns) loadDropdowns(); else { updateAllPumpHints(); applyRememberedName(); }
+            })
+            .withFailureHandler((err) => {
+              btn.disabled = false;
+              Swal.fire({ icon: "error", title: t("errorTitle"), text: translateError(err) });
+            })
+            [serverFn](payload);
+        };
+
+        if (!confirmBuilder) { doSubmit(); return; }
+        const result = await Swal.fire({
+          icon: "question", title: t("confirmSaveTitle"), text: confirmBuilder(payload, form),
+          showCancelButton: true, confirmButtonText: t("btnConfirmSave"), cancelButtonText: t("btnCancel"),
+          confirmButtonColor: "var(--primary)",
+        });
+        if (result.isConfirmed) doSubmit(); else btn.disabled = false;
+      });
+    }
+
+    bindFormWithFile("form-maintenance", "addJackRepair", async (fd) => {
+      const recordedBy = await getRecordedByName();
+      return { jackId: fd.get("jackId"), date: fd.get("date"), detail: fd.get("detail"), repairShop: fd.get("repairShop"), recordedBy };
+    }, "billFiles", false, (payload) => fillTemplate_(t("confirmJackRepairText"), payload));
+
+    bindFormWithFile("form-pump-maintenance", "addPumpMaintenance", async (fd) => {
+      const recordedBy = await getRecordedByName();
+      return {
+        pumpId: fd.get("pumpId"), date: fd.get("date"), detail: fd.get("detail"),
+        repairShop: fd.get("repairShop"), intervalMonths: fd.get("intervalMonths"), recordedBy,
+      };
+    }, "billFiles", false, (payload) => fillTemplate_(t("confirmPumpMaintText"), payload));
+
+    bindFormWithFile("form-pump-repair", "addPumpRepair", async (fd) => {
+      const recordedBy = await getRecordedByName();
+      return { pumpId: fd.get("pumpId"), date: fd.get("date"), detail: fd.get("detail"), repairShop: fd.get("repairShop"), recordedBy };
+    }, "billFiles", false, (payload) => fillTemplate_(t("confirmPumpRepairText"), payload));
+
+    // SweetAlert2 demo — checkout is a good candidate for a confirm step since
+    // it's the one action here with real consequences if clicked by mistake
+    // (equipment shows as taken until returned). Every other form still just
+    // saves immediately via bindForm/bindFormWithFile.
+    document.getElementById("form-checkout").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const btnEarly = form.querySelector("button.submit");
+      btnEarly.disabled = true;
+      let loanFormFile;
+      try {
+        loanFormFile = await readOptionalFile(form, "loanFormFile");
+      } catch (err) {
+        btnEarly.disabled = false;
+        Swal.fire({ icon: "error", title: t("errorTitle"), text: t("fileTooLarge") });
+        return;
+      }
+      const recordedBy = await getRecordedByName();
+
+      const fd = new FormData(form);
+      const payload = {
+        jackId: fd.get("jackId"), checkedOutBy: fd.get("checkedOutBy"),
+        checkoutDate: fd.get("checkoutDate"), site: fd.get("site"), loanFormFile: loanFormFile, recordedBy: recordedBy,
+      };
+      const jackSelect = form.querySelector('select[name="jackId"]');
+      const equipmentLabel = jackSelect.selectedOptions[0] ? jackSelect.selectedOptions[0].textContent : payload.jackId;
+      btnEarly.disabled = false;
+
+      Swal.fire({
+        icon: "question",
+        title: t("confirmCheckoutTitle"),
+        text: fillTemplate_(t("confirmCheckoutText"), {
+          equipment: equipmentLabel, tech: payload.checkedOutBy, site: payload.site || "-",
+        }),
+        showCancelButton: true,
+        confirmButtonText: t("btnConfirmCheckout"),
+        cancelButtonText: t("btnCancel"),
+        confirmButtonColor: "var(--primary)",
+      }).then((result) => {
+        if (!result.isConfirmed) return;
+        const btn = form.querySelector("button.submit");
+        btn.disabled = true;
+        google.script.run
+          .withSuccessHandler((res) => {
+            btn.disabled = false;
+            Swal.fire({ icon: "success", title: t("checkoutSuccessTitle"), text: translateResult(res), timer: 1800, showConfirmButton: false });
+            rememberName(payload.checkedOutBy);
+            rememberSite(payload.site);
+            form.reset();
+            loadDropdowns();
+          })
+          .withFailureHandler((err) => {
+            btn.disabled = false;
+            Swal.fire({ icon: "error", title: t("errorTitle"), text: translateError(err) });
+          })
+          .checkoutJack(payload);
+      });
+    });
+
+    bindForm("form-return", "returnJack", (fd) => ({
+      jackId: fd.get("jackId"), returnDate: fd.get("returnDate"),
+    }), true, (payload, form) => {
+      const sel = form.querySelector('select[name="jackId"]');
+      const equipment = sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : payload.jackId;
+      return fillTemplate_(t("confirmReturnText"), { equipment });
+    });
+
+    // Lets an already-checked-out jack get its loan form attached after the
+    // fact (checkout time didn't require it). Only ever acts on the jack
+    // currently shown in the summary card, while it's still checked out.
+    document.getElementById("form-attach-loanform").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const btn = form.querySelector("button.submit");
+      btn.disabled = true;
+      let loanFormFile;
+      try {
+        loanFormFile = await readOptionalFile(form, "loanFormFile");
+      } catch (err) {
+        btn.disabled = false;
+        Swal.fire({ icon: "error", title: t("errorTitle"), text: t("fileTooLarge") });
+        return;
+      }
+      const jackId = currentSummaryJackId;
+      google.script.run
+        .withSuccessHandler((res) => {
+          btn.disabled = false;
+          Swal.fire({ icon: "success", title: translateResult(res), timer: 1800, showConfirmButton: false });
+          form.reset();
+          google.script.run.withSuccessHandler(renderJackSummary).withFailureHandler(() => {}).getJackSummary(jackId);
+        })
+        .withFailureHandler((err) => {
+          btn.disabled = false;
+          Swal.fire({ icon: "error", title: t("errorTitle"), text: translateError(err) });
+        })
+        .attachLoanForm({ jackId: jackId, loanFormFile: loanFormFile });
+    });
+
+    // Adds a small search box above each equipment/technician <select> so a
+    // long list (jack/pump counts only grow over time) can be filtered by
+    // typing instead of scrolling through every option on a phone. Only
+    // hides non-matching <option>s in place — the <select> itself, its
+    // value, and every existing change-event listener (pump hints, etc.)
+    // are completely untouched.
+    // Replaces each equipment/technician <select> with a single type-to-filter
+    // box (jack/pump counts only grow over time — see the Sheets performance
+    // fix — so scrolling a plain <select> on a phone gets old fast). The
+    // original <select> stays in the DOM (just visually hidden) and stays the
+    // one source of truth for its value: picking a suggestion sets the real
+    // select's value and fires a native "change" on it, so every existing
+    // listener (pump hints, FormData on submit, etc.) keeps working
+    // completely unmodified. Inserted BEFORE the select (never wrapping it),
+    // so `select.nextElementSibling` (used to find its .pump-hint span)
+    // stays correct.
+    function initCombobox(select) {
+      const input = document.createElement("input");
+      input.type = "text";
+      input.className = "combo-input";
+      input.autocomplete = "off";
+      input.dataset.i18nPlaceholder = "searchDropdown";
+      input.placeholder = t("searchDropdown");
+
+      const list = document.createElement("div");
+      list.className = "combo-options";
+
+      select.parentNode.insertBefore(input, select);
+      select.parentNode.insertBefore(list, select);
+      select.classList.add("combo-real-select");
+      select.tabIndex = -1;
+      select._comboInput = input;
+
+      function renderList(filter) {
+        const q = filter.trim().toLowerCase();
+        list.innerHTML = "";
+        let any = false;
+        Array.from(select.options).forEach((opt) => {
+          if (!opt.value) return; // skip the placeholder option
+          if (q && !opt.textContent.toLowerCase().includes(q)) return;
+          any = true;
+          const row = document.createElement("div");
+          row.className = "combo-option";
+          row.textContent = opt.textContent;
+          row.addEventListener("mousedown", (e) => {
+            e.preventDefault(); // fires before blur — keeps the click from being lost
+            select.value = opt.value;
+            select.dispatchEvent(new Event("change", { bubbles: true }));
+            input.value = opt.textContent;
+            list.classList.remove("show");
+          });
+          list.appendChild(row);
+        });
+        if (!any) list.innerHTML = `<div class="combo-empty">${t("noEquipmentInList")}</div>`;
+      }
+
+      input.addEventListener("focus", () => { renderList(""); list.classList.add("show"); });
+      input.addEventListener("input", () => { renderList(input.value); list.classList.add("show"); });
+      input.addEventListener("blur", () => {
+        setTimeout(() => {
+          list.classList.remove("show");
+          syncComboText(select);
+        }, 150);
+      });
+    }
+
+    // Keeps the visible input text in sync with the real (hidden) select's
+    // current value — needed after loadDropdowns() repopulates the select's
+    // options (fillSelect/fillJackSelectWithPump try to preserve the prior
+    // value) and after a form reset clears it back to blank.
+    function syncComboText(select) {
+      if (!select._comboInput) return;
+      const opt = select.options[select.selectedIndex];
+      select._comboInput.value = (opt && opt.value) ? opt.textContent : "";
+    }
+
+    document.querySelectorAll("select.sel-jack, select.sel-pump, select.sel-tech, select.sel-checked-out")
+      .forEach(initCombobox);
+
+    document.addEventListener("reset", (e) => {
+      if (!(e.target instanceof HTMLFormElement)) return;
+      setTimeout(() => {
+        e.target.querySelectorAll("select.sel-jack, select.sel-pump, select.sel-tech, select.sel-checked-out")
+          .forEach(syncComboText);
+      }, 0);
+    });
+
+    renderSiteHistory();
+    applyLanguage(currentLang);
+
+    // "Recorded By" has no input field anywhere anymore — every form that
+    // used to have one now silently fills it in from the real LINE identity
+    // of whoever's using the app. Resolved entirely server-side by doGet()
+    // (see Code.gs — and open.html on GitHub Pages, which is where
+    // liff.init()/getProfile() actually run; doing that from inside this
+    // page hangs, since this page's real content is nested inside Apps
+    // Script's own sandboxed iframe rather than a genuine top-level page)
+    // and injected directly into the page on load — "" if there's no
+    // identity to find (opened outside LIFF, e.g. a direct browser link
+    // for testing, or a LINE account that hasn't registered via
+    // liff-register.html yet). Callers just submit with recordedBy left
+    // blank in that case rather than being blocked. Kept as a function
+    // (not used as a plain constant directly) purely so every existing
+    // `await getRecordedByName()` call site needed no further changes.
+    // On GitHub Pages the tag is left unfilled (starts with "<"), so the name
+    // is looked up from ?lineUserId= instead. A failed lookup records a blank
+    // name rather than blocking the save.
+    const TEMPLATED_NAME = "<?= recordedByName ?>";
+    const recordedByName = (() => {
+      if (TEMPLATED_NAME.charAt(0) !== "<") return Promise.resolve(TEMPLATED_NAME);
+      const lineUserId = new URLSearchParams(location.search).get("lineUserId");
+      if (!lineUserId) return Promise.resolve("");
+      return callServer("getMyName", [lineUserId]).catch(() => "");
+    })();
+    function getRecordedByName() {
+      return recordedByName;
+    }
+  </script>
+</body>
+</html>
